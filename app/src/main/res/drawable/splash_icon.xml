@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  起動画面の動くアイコン（全体で 0.94 秒）。
+  棚板が左右に伸び、本が左から順に立ち上がり、右の本が少し傾き、
+  最後に1冊に灯りがともって、上にやわらかい光がにじむ。動き終わった形はランチャーのアイコンと同じ
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:aapt="http://schemas.android.com/aapt"
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+                <path android:name="halo" android:pathData="M47.5,15 a21,21 0 1,1 0,42 a21,21 0 1,1 0,-42 z" android:fillAlpha="0">
+                    <aapt:attr name="android:fillColor">
+                        <gradient android:type="radial" android:centerX="47.5" android:centerY="36" android:gradientRadius="21">
+                            <item android:offset="0" android:color="#80F0B54A" />
+                            <item android:offset="1" android:color="#00F0B54A" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <group android:name="s1" android:pivotX="33.5" android:pivotY="78" android:scaleY="0">
+                    <path android:name="s1_path" android:fillColor="#FFCFC5B1" android:pathData="M30.5,42 h6.0 a2.5,2.5 0 0 1 2.5,2.5 v31.0 a2.5,2.5 0 0 1 -2.5,2.5 h-6.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-31.0 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+                </group>
+                <group android:name="s2" android:pivotX="47.5" android:pivotY="78" android:scaleY="0">
+                    <path android:name="s2_path" android:fillColor="#FFEDE6D6" android:pathData="M44.5,30 h6.0 a2.5,2.5 0 0 1 2.5,2.5 v43.0 a2.5,2.5 0 0 1 -2.5,2.5 h-6.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-43.0 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+                </group>
+                <group android:name="s3" android:pivotX="61.5" android:pivotY="78" android:scaleY="0">
+                    <path android:name="s3_path" android:fillColor="#FFEDE6D6" android:pathData="M58.5,46 h6.0 a2.5,2.5 0 0 1 2.5,2.5 v27.0 a2.5,2.5 0 0 1 -2.5,2.5 h-6.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-27.0 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+                </group>
+                <group android:name="s4_lean" android:pivotX="75.5" android:pivotY="78" android:rotation="0">
+                    <group android:name="s4" android:pivotX="75.5" android:pivotY="78" android:scaleY="0">
+                        <path android:fillColor="#FFA69F92" android:pathData="M72.5,40 h6.0 a2.5,2.5 0 0 1 2.5,2.5 v33.0 a2.5,2.5 0 0 1 -2.5,2.5 h-6.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-33.0 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+                    </group>
+                </group>
+                <group android:name="shelf" android:pivotX="54" android:pivotY="81" android:scaleX="0">
+                    <path android:fillColor="#FF8A5A36" android:pathData="M26,79 h56 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-56 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" />
+                </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="shelf">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:startOffset="0" android:duration="260" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s1">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="120" android:duration="300" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s2">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="190" android:duration="320" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s3">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="260" android:duration="300" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s4">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="330" android:duration="300" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s4_lean">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="14" android:startOffset="560" android:duration="260" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="s2_path">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueFrom="#FFEDE6D6" android:valueTo="#FFF0B54A" android:startOffset="600" android:duration="220" android:valueType="colorType" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+    <target android:name="halo">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:startOffset="640" android:duration="300" android:interpolator="@interpolator/ease_out_strong" />
+        </aapt:attr>
+    </target>
+</animated-vector>

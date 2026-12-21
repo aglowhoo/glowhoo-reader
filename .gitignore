@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# 作った APK と、署名の鍵（鍵はプロジェクトの外に置くが、念のため）
+/apk/
+*.jks
+*.keystore
+keystore.properties
+signing.properties

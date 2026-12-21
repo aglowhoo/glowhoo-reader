@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Glowhoo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+        <!-- 起動画面：夜色の地に、本が立ち上がって灯りがともるアイコン（drawable/splash_icon.xml） -->
+        <item name="android:windowSplashScreenBackground">@color/icon_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="android:windowSplashScreenAnimationDuration">940</item>
+    </style>
+    <color name="window_bg">#FF1A1A1A</color>
+    <!-- アイコンの地と起動画面の地（DESIGN.md の夜 Night） -->
+    <color name="icon_bg">#FF1B2438</color>
+</resources>
