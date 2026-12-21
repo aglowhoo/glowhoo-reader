@@ -27,10 +27,16 @@ data class ReaderSettings(
     /** 左右余白 0:小 1:標準 2:大 */
     val marginH: Int = 1,
     val theme: String = "sepia",
+    /** 端末がダークモードのあいだは、theme（昼のテーマ）の代わりに nightTheme で読む（機能の候補 21。はじめはオフ） */
+    val autoNight: Boolean = false,
+    /** 夜のテーマ。全部の本で共通（本ごとには覚えない） */
+    val nightTheme: String = "invert",
     val brightness: Float = 0.5f,
     val useSystemBrightness: Boolean = true,
     val keepScreenOn: Boolean = true,
     val showHeader: Boolean = true,
+    /** 本文の左下に「章の残り 8ページ」を出す（機能の候補 19。はじめはオフ） */
+    val showChapterLeft: Boolean = false,
     val alwaysShowStatusBar: Boolean = false,
     /** 縦書きの本で、画面の左・中央・右をタップしたときの動き（TapAction の id を「,」でつなぐ） */
     val tapVertical: String = "next,menu,prev",
@@ -44,6 +50,8 @@ data class ReaderSettings(
     val perBook: String = "fontScale,lineSpacing,margin",
     /** 本棚で本をタップしたら、詳細を出さずにすぐ開く */
     val tapOpensBook: Boolean = false,
+    /** 本棚で、読み終えた本の表紙に「読了」の帯を巻く（機能の候補 20。はじめはオフ） */
+    val showFinished: Boolean = false,
     /** 起動したときに、最後に読んでいた本を開く */
     val startWithLastBook: Boolean = false,
 ) {
@@ -67,6 +75,12 @@ data class ReaderSettings(
         if (remembersPerBook(LookKey.THEME)) look.theme?.let { s = s.copy(theme = it) }
         return s
     }
+
+    /** 今が夜のテーマで読む時間帯か（自動の切り替えがオンで、端末がダークモード） */
+    fun isNight(systemDark: Boolean): Boolean = autoNight && systemDark
+
+    /** 時間帯に合わせたテーマにする。夜のあいだは、本ごとに覚えたテーマより夜のテーマを優先する */
+    fun forTime(systemDark: Boolean): ReaderSettings = if (isNight(systemDark)) copy(theme = nightTheme) else this
 
     /** その本が、keys のどれかについて「この本だけの設定」を持っているか */
     fun hasOwnLook(look: BookLook, keys: Collection<LookKey>): Boolean = keys.any { k ->
@@ -144,10 +158,13 @@ object SettingsStore {
             marginV = prefs.getInt("marginV", d.marginV),
             marginH = prefs.getInt("marginH", d.marginH),
             theme = prefs.getString("theme", d.theme) ?: d.theme,
+            autoNight = prefs.getBoolean("autoNight", d.autoNight),
+            nightTheme = prefs.getString("nightTheme", d.nightTheme) ?: d.nightTheme,
             brightness = prefs.getFloat("brightness", d.brightness),
             useSystemBrightness = prefs.getBoolean("useSystemBrightness", d.useSystemBrightness),
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
             showHeader = prefs.getBoolean("showHeader", d.showHeader),
+            showChapterLeft = prefs.getBoolean("showChapterLeft", d.showChapterLeft),
             alwaysShowStatusBar = prefs.getBoolean("alwaysShowStatusBar", d.alwaysShowStatusBar),
             tapVertical = prefs.getString("tapVertical", d.tapVertical) ?: d.tapVertical,
             tapHorizontal = prefs.getString("tapHorizontal", d.tapHorizontal) ?: d.tapHorizontal,
@@ -155,6 +172,7 @@ object SettingsStore {
             pageTurn = prefs.getString("pageTurn", d.pageTurn) ?: d.pageTurn,
             perBook = prefs.getString("perBook", d.perBook) ?: d.perBook,
             tapOpensBook = prefs.getBoolean("tapOpensBook", d.tapOpensBook),
+            showFinished = prefs.getBoolean("showFinished", d.showFinished),
             startWithLastBook = prefs.getBoolean("startWithLastBook", d.startWithLastBook),
         )
     }
@@ -167,10 +185,13 @@ object SettingsStore {
             .putInt("marginV", s.marginV)
             .putInt("marginH", s.marginH)
             .putString("theme", s.theme)
+            .putBoolean("autoNight", s.autoNight)
+            .putString("nightTheme", s.nightTheme)
             .putFloat("brightness", s.brightness)
             .putBoolean("useSystemBrightness", s.useSystemBrightness)
             .putBoolean("keepScreenOn", s.keepScreenOn)
             .putBoolean("showHeader", s.showHeader)
+            .putBoolean("showChapterLeft", s.showChapterLeft)
             .putBoolean("alwaysShowStatusBar", s.alwaysShowStatusBar)
             .putString("tapVertical", s.tapVertical)
             .putString("tapHorizontal", s.tapHorizontal)
@@ -178,6 +199,7 @@ object SettingsStore {
             .putString("pageTurn", s.pageTurn)
             .putString("perBook", s.perBook)
             .putBoolean("tapOpensBook", s.tapOpensBook)
+            .putBoolean("showFinished", s.showFinished)
             .putBoolean("startWithLastBook", s.startWithLastBook)
             .apply()
     }

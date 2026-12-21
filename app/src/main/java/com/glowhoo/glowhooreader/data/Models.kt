@@ -109,6 +109,11 @@ data class Book(
 ) {
     val isDrive: Boolean get() = source == "drive"
     val isUnread: Boolean get() = location == null
+    /**
+     * 読了：最後のページまで進んでいる（機能の候補 20）。読書位置から決めるので、前のページに戻ったり
+     * 「未読にする」で読書位置を消したりすると外れる。読書位置と一緒に同期でほかの端末にも届く
+     */
+    val isFinished: Boolean get() = !isUnread && progress >= 1f
     val isVertical: Boolean
         get() = when (direction) {
             "vertical" -> true

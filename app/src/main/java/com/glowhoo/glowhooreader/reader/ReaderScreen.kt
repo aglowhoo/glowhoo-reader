@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -113,7 +114,9 @@ fun ReaderScreen(c: ReaderController, onClose: () -> Unit) {
         return
     }
     // この本で使う設定（本ごとに覚える見た目は、この本の値を使う）
-    val settings = remember(common, book.look) { common.forBook(book.look) }
+    // 夜のテーマへの自動切り替えがオンなら、端末がダークモードのあいだは夜のテーマにする（読んでいる途中に切り替わっても、その場で変わる）
+    val systemDark = isSystemInDarkTheme()
+    val settings = remember(common, book.look, systemDark) { common.forBook(book.look).forTime(systemDark) }
     val theme = ReaderTheme.of(settings.theme)
     val density = LocalDensity.current
     val topInset = with(density) {
@@ -144,13 +147,15 @@ fun ReaderScreen(c: ReaderController, onClose: () -> Unit) {
     // （次に本を開いたとき、組み立てが済むまで見せる画像。撮れるかどうかは c.scheduleShot の中で調べる）
     LaunchedEffect(
         c.loading, menuShown, c.imagePath, c.searchIndex, c.searchOpen,
-        c.markDraft, c.showInfo, c.selectionActive, c.resumeShot, book.bookmarks, book.marks,
+        c.markDraft, c.showInfo, c.selectionActive, c.resumeShot, book.bookmarks, book.marks, c.noteOpen,
     ) { c.scheduleShot() }
 
     BackHandler(enabled = c.searchIndex >= 0) { c.closeSearch() }
     // 表示設定などのパネルを開いているときは、パネルだけ閉じる。
     // メニュー（上下のバー）だけを出しているときの戻るは、そのまま本を閉じる（本棚に戻る）
     BackHandler(enabled = c.panel != null) { c.panel = null }
+    // 注の欄を出しているときの戻るは、欄だけを閉じる
+    BackHandler(enabled = c.noteOpen) { c.closeNote() }
 
     Box(Modifier.fillMaxSize().background(theme.bg)) {
         AndroidView(factory = { c.pageView }, modifier = Modifier.fillMaxSize())
@@ -322,7 +327,7 @@ private fun BottomArea(c: ReaderController, book: Book, settings: ReaderSettings
             when (lastPanel) {
                 Panel.TOC -> TocPanel(c, book, onJump = onJump, onInfo = { c.showInfo = true })
                 Panel.TEXT -> TextPanel(settings, book, book.isVertical)
-                Panel.THEME -> ThemePanel(settings, book)
+                Panel.THEME -> ThemePanel(settings, book, settings.isNight(isSystemInDarkTheme()))
                 Panel.PAGING -> PagingPanel(book, settings)
                 Panel.OTHER -> OtherPanel(settings)
                 null -> {}

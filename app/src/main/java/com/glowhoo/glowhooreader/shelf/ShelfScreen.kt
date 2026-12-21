@@ -43,6 +43,7 @@ import kotlin.math.abs
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -1846,9 +1847,17 @@ private fun CoverView(
     /** 押す操作より内側で受け取る指の動き（選ぶモードで本を動かす） */
     gesture: Modifier = Modifier,
 ) {
-    val cover by produceState(CoverCache.peek(book), book.id, book.coverVersion, book.hasCover) {
+    val showFinished = SettingsStore.state.collectAsState().value.showFinished
+    val cached = CoverCache.peek(book)
+    // 表紙の絵を読み込み終えたか。読み込んでいるあいだは仮の表紙を出さない（題名の仮の表紙が一瞬見えるのを防ぐ）
+    var tried by remember(book.id, book.coverVersion, book.hasCover) { mutableStateOf(cached != null || !book.hasCover) }
+    val cover by produceState(cached, book.id, book.coverVersion, book.hasCover) {
         value = withContext(Dispatchers.IO) { CoverCache.load(book) }
+        tried = true
     }
+    // 読み込みを待った表紙は、届いたらふわっと出す。もう読み込んであった表紙はそのまま出す
+    val coverAlpha = remember(book.id, book.coverVersion) { Animatable(if (cached != null) 1f else 0f) }
+    LaunchedEffect(cover != null) { if (cover != null) coverAlpha.animateTo(1f, tween(150, easing = EaseOutStrong)) }
     // 表紙の絵の縦横の比のまま出す（横向きの表紙は横に広く）。極端な比率で棚がくずれないよう、範囲に収める
     val ratio = (cover?.let { it.width.toFloat() / it.height } ?: CoverCache.ratio(book) ?: COVER_RATIO)
         .coerceIn(COVER_RATIO_MIN, COVER_RATIO_MAX)
@@ -1896,7 +1905,7 @@ private fun CoverView(
             Image(
                 c,
                 book.title,
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha.value },
                 contentScale = ContentScale.Crop,
                 colorFilter = if (grey) GreyFilter else null,
             )
@@ -1910,7 +1919,8 @@ private fun CoverView(
                     contentScale = ContentScale.Crop,
                 )
             }
-        } else {
+        } else if (tried) {
+            // 表紙の絵がない本（読み込めなかった本も）は、題名を書いた仮の表紙
             PlaceholderCover(book)
         }
         if (grey) {
@@ -1939,11 +1949,12 @@ private fun CoverView(
             )
         }
         Box(Modifier.matchParentSize().background(CoverShade))
-        if (book.isUnread) {
-            // 未読は、表紙の下のほうに巻いた帯で示す
+        val finished = book.isFinished && showFinished
+        if (book.isUnread || finished) {
+            // 未読は灯り色の帯、読了は夜色の帯を、表紙の下のほうに巻いて示す（形は同じ）
             Text(
-                "未読",
-                color = OnLamp,
+                if (finished) "読了" else "未読",
+                color = if (finished) Paper else OnLamp,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -1952,10 +1963,16 @@ private fun CoverView(
                     .align(Alignment.BottomStart)
                     .padding(bottom = 8.dp)
                     .fillMaxWidth()
-                    .background(Lamp)
+                    .background(if (finished) Night else Lamp)
                     .padding(vertical = 1.dp),
             )
-        } else if (book.progress > 0f) {
+        }
+        if (finished) {
+            // 帯と重なる「100%」は出さず、いっぱいまで伸びた進み具合の線だけを残す
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x88000000))) {
+                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(Lamp))
+            }
+        } else if (!book.isUnread && book.progress > 0f) {
             Text(
                 "${(book.progress * 100).roundToInt()}%",
                 color = Lamp,

@@ -103,6 +103,8 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
     var markDraft by mutableStateOf<MarkDraft?>(null)
     /** 文字を選んでいる最中か。選び始めたらメニューを隠すが、選んでいる間は選べるままにする */
     var selectionActive by mutableStateOf(false)
+    /** 注の欄（注の番号を押したときに下から出す欄）を出しているか */
+    var noteOpen by mutableStateOf(false)
 
     // ---- 本の中の検索 ----
     var searchOpen by mutableStateOf(false)
@@ -154,6 +156,11 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
                 // 文字を選んでいる間は、選んだ範囲の端をつまんで動かす操作とぶつかるので、ページはめくらない。
                 // 表示設定などのパネルを出している間もめくらない
                 if (panel != null || selectionActive || markDraft != null) return null
+                // 注の欄を出しているときは、払うと欄を閉じるだけにする
+                if (noteOpen) {
+                    closeNote()
+                    return null
+                }
                 if (loading) return null
                 // 縦書き：指を右へ動かすと次のページ。横書き：指を左へ動かすと次のページ
                 val forward = if (vertical) fingerDir > 0 else fingerDir < 0
@@ -287,6 +294,11 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
                 }
             }
             "jump" -> recordHistory(o.optInt("from", page))
+            "note" -> {
+                noteOpen = o.optBoolean("open")
+                // メニューの下のバーと重ならないよう、注の欄を出したらメニューを閉じる
+                if (noteOpen) closeMenu()
+            }
             "external" -> openExternal(o.optString("url"))
             "error" -> {
                 Log.e(TAG, o.optString("msg"))
@@ -404,6 +416,12 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
         if (forward) next() else prev()
     }
 
+    fun closeNote() {
+        if (!noteOpen) return
+        noteOpen = false
+        pageView.js("gh.closeNote()")
+    }
+
     fun closeMenu() {
         // 閉じた時刻をすぐ覚えておく（直後にめくるとき、バーが消えるのを待ってから写しを撮るため）
         if (menuVisible || panel != null) menuHiddenAt = android.os.SystemClock.uptimeMillis()
@@ -420,6 +438,11 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
 
     private fun turnBy(d: Int) {
         if (loading) return
+        // 注の欄を出しているときは、欄を閉じるだけ（音量キーやタップでめくろうとしたとき）
+        if (noteOpen) {
+            closeNote()
+            return
+        }
         val target = page + d
         if (target !in 0 until total) return
         pageView.turn("gh.goTo($target)", if (vertical) d else -d, activity.window)
@@ -712,7 +735,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
     private fun canShoot(): Boolean =
         started && !loading && error == null && resumeShot == null &&
             !menuVisible && panel == null && imagePath == null && !selectionActive &&
-            markDraft == null && searchIndex < 0 && !searchOpen && !showInfo && sliderPreview == null &&
+            markDraft == null && !noteOpen && searchIndex < 0 && !searchOpen && !showInfo && sliderPreview == null &&
             !pageView.isBusy && android.os.SystemClock.uptimeMillis() > Notice.busyUntil
 
     private fun captureShot() {
@@ -792,5 +815,6 @@ fun readerSettingsJson(s: ReaderSettings, vertical: Boolean, topInset: Float): S
         put("bg", cssColor(theme.bg))
         put("fg", cssColor(theme.fg))
         put("showHeader", s.showHeader)
+        put("showChapterLeft", s.showChapterLeft)
     }.toString()
 }

@@ -12,6 +12,8 @@ class GlowhooApp : Application() {
         SettingsStore.init(this)
         FontStore.init(this)
         com.glowhoo.glowhooreader.ui.CoverCache.init(this)
+        // 今の本棚の表紙を先に読み込んでおく（本棚はこれが済むまで起動画面のまま待つ）
+        Thread { com.glowhoo.glowhooreader.ui.CoverCache.warmUp(Library.state.value) }.start()
         com.glowhoo.glowhooreader.ui.initFonts(assets)
         com.glowhoo.glowhooreader.shelf.Wood.init(this)
         com.glowhoo.glowhooreader.epub.BookImporter.refreshAuthorsOnce(this)

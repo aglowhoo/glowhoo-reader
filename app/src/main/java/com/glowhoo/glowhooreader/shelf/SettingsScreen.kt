@@ -163,6 +163,7 @@ private fun MainPage(onImport: () -> Unit, onOpen: (Page) -> Unit) {
         value = if (s.tapOpensBook) "本をすぐ開く" else "詳細メニューを出す",
         onClick = { dialog = "tap" },
     )
+    CheckItem("読み終えた本に「読了」の印をつける", s.showFinished) { v -> SettingsStore.update { it.copy(showFinished = v) } }
     Item(title = "本を取り込む", sub = "端末のファイルから EPUB を選ぶ", onClick = onImport)
     Item(title = "本棚の情報", sub = "${lib.books.size}冊・${formatSize(lib.books.sumOf { it.fileSize })}")
     Divider()

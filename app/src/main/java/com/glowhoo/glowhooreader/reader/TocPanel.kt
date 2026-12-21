@@ -21,7 +21,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import com.glowhoo.glowhooreader.ui.EaseOutStrong
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalContext
+import com.glowhoo.glowhooreader.epub.HighlightShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -80,6 +89,9 @@ fun TocPanel(c: ReaderController, book: Book, onJump: (Int) -> Unit, onInfo: () 
                     TabLabel(c.tocTab == 1, "しおり", book.bookmarks.size) { select(1) }
                     TabLabel(c.tocTab == 2, "ハイライト", book.marks.size) { select(2) }
                 }
+                // 書き出しのボタンは「ハイライト」タブのときだけ見せる（ハイライトがない本では見せない）。
+                // ほかのタブでも場所は空けておき、タブを切り替えたときにタブの並びがずれないようにする
+                ExportMarksButton(book, visible = c.tocTab == 2 && book.marks.isNotEmpty())
                 IconButton(onClick = onInfo) { Icon(GhIcons.Info, "この本の詳細情報", tint = PaperMuted) }
             }
             HorizontalDivider(color = Hairline)
@@ -144,6 +156,29 @@ fun TocPanel(c: ReaderController, book: Book, onJump: (Int) -> Unit, onInfo: () 
                     }
                 }
             }
+        }
+    }
+}
+
+/** ハイライトとメモの書き出し。押すと小さなメニューで「共有」「コピー」を選ぶ */
+@Composable
+private fun ExportMarksButton(book: Book, visible: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    // その場で 200ms かけて浮かぶ・消える（タブの線が滑るのと同じ長さ）
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(200, easing = EaseOutStrong), label = "export")
+    Box(Modifier.alpha(alpha)) {
+        IconButton(onClick = { open = true }, enabled = visible) { Icon(GhIcons.Share, "ハイライトを書き出す", tint = PaperMuted) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("共有") }, onClick = {
+                open = false
+                scope.launch { HighlightShare.share(context, book, HighlightShare.text(book)) }
+            })
+            DropdownMenuItem(text = { Text("コピー") }, onClick = {
+                open = false
+                scope.launch { HighlightShare.copy(context, HighlightShare.text(book)) }
+            })
         }
     }
 }

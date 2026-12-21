@@ -27,6 +27,7 @@
   var imagePages = new Set(); // 絵だけのページ（ページ番号を出さない）
   var spineMap = new Map(); // デコード済みのパス -> 章番号
   var ready = false, layoutSeq = 0, marks = new Set(), tocRaw = null, curLoc = null;
+  var chapterStarts = []; // 目次の各項目が始まるページ（小さい順。同じページは1つ）。章の残りページを数えるのに使う
   var range = document.createRange();
   var fontReady = Promise.resolve();
 
@@ -323,7 +324,7 @@
       'width:' + W + 'px !important;height:' + H + 'px !important;max-width:none !important;max-height:none !important;margin:0 !important;' +
       'object-fit:contain !important;}\n' +
       '#gh-root,#gh-root *{orphans:1 !important;widows:1 !important;}\n' +
-      '#gh-root img.gh-ink{filter:url(#gh-ink) !important;}\n' +
+      '#gh-root img.gh-ink,#gh-note img.gh-ink{filter:url(#gh-ink) !important;}\n' +
       // 文字はメニューを出しているときだけ選べる（アプリが html に gh-selectable を付ける）
       // 文字はいつでも選べる指定にしておき、メニューを出していないときは selectstart で選び始めを止める。
       // 選べる・選べないを CSS で切り替えると、本の全要素のスタイルを計算し直して1秒ほど止まり、
@@ -355,8 +356,29 @@
       '#gh-header .gh-pn{font-weight:600;opacity:.8;}\n' +
       '#gh-header .gh-sep{opacity:.3;margin:0 6px;}\n' +
       '#gh-header .gh-ttl{opacity:.55;}\n' +
+      // 左下の「章の残り 8ページ」。上の書名と同じ小さな文字で、下の余白の中に、上の書名と同じだけ端から離して置く
+      '#gh-foot{position:fixed;bottom:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
+      'font:12px/1.4 sans-serif;color:' + S.fg + ';opacity:.55;white-space:nowrap;overflow:hidden;text-align:left !important;text-indent:0 !important;' +
+      'letter-spacing:normal !important;margin:0 !important;padding:0 !important;z-index:10;pointer-events:none;display:none;}\n' +
       '#gh-mark{position:fixed;top:' + S.insetTop + 'px;right:20px;width:14px;height:26px;background:#d64541;z-index:10;pointer-events:none;' +
-      'clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);display:none;}\n';
+      'clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);display:none;}\n' +
+      // 注の欄。本文と同じ紙の色と文字で下から出す。縦書きの本でも横書きで組む（下から出す横長の欄に収まりやすいため）
+      '#gh-note{position:fixed;left:0;right:0;bottom:0;z-index:20;box-sizing:border-box;display:flex;flex-direction:column;max-height:46%;' +
+      'padding:18px 20px 0;background:' + S.bg + ';color:' + S.fg + ';box-shadow:0 -6px 20px rgba(0,0,0,.14);' +
+      'writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;text-align:left;font-size:.92rem;line-height:1.75;' +
+      '-webkit-user-select:none;user-select:none;transform:translateY(100%);transition:transform 220ms cubic-bezier(.23,1,.32,1);}\n' +
+      '#gh-note.gh-open{transform:none;}\n' +
+      '#gh-note.gh-closing{transform:translateY(100%);transition-duration:160ms;}\n' +
+      // 上の縁の細い線（文字の色を薄くしたもの）
+      '#gh-note::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;opacity:.2;}\n' +
+      '#gh-note .gh-note-body{flex:1 1 auto;min-height:0;overflow-y:auto;}\n' +
+      // 本の CSS が注の文に効いて、縦に組まれたり、ずれた位置に置かれたりしないようにする
+      '#gh-note .gh-note-body *{writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;position:static !important;' +
+      'float:none !important;max-width:100% !important;height:auto !important;max-height:none !important;}\n' +
+      '#gh-note .gh-note-body li{list-style:none !important;}\n' +
+      '#gh-note a,#gh-note a:link,#gh-note a:visited{color:inherit !important;text-decoration:none !important;}\n' +
+      '#gh-note .gh-note-body>*>:first-child{margin-top:0 !important;}\n' +
+      '#gh-note .gh-note-go{align-self:flex-end;padding:10px 2px 20px 16px;font:13px/1.4 sans-serif;opacity:.6;}\n';
     // 中身が同じなら書き換えない（書き換えるだけで組み立て直しになる）
     if ($('gh-override').textContent !== css) $('gh-override').textContent = css;
     inkFilter(S.fg);
@@ -713,6 +735,7 @@
   // ---------------------------------------------------------------- 移動
 
   function goTo(p, notify) {
+    closeNote();
     p = clampPage(Math.round(p) || 0);
     page = p;
     $('gh-root').style.transform = vertical ? 'translate(0px,' + (-p * H) + 'px)' : 'translate(' + (-p * W) + 'px,0px)';
@@ -736,6 +759,17 @@
     h.children[0].textContent = String(page + 1);
     h.children[2].textContent = cfg.title || '';
     h.style.display = S.showHeader && !imagePages.has(page) ? 'block' : 'none';
+    // 章の残りページ：次の目次の項目が始まるページ（なければ本の終わり）まで、このページのあとに何ページあるか。
+    // 絵だけのページ、目次のない本、最初の項目より前のページでは出さない
+    var foot = $('gh-foot'), left = '';
+    if (S.showChapterLeft && !imagePages.has(page) && chapterStarts.length && page >= chapterStarts[0]) {
+      var next = total;
+      for (var ci = 0; ci < chapterStarts.length; ci++) if (chapterStarts[ci] > page) { next = chapterStarts[ci]; break; }
+      var rest = next - page - 1;
+      left = rest > 0 ? '章の残り ' + rest + 'ページ' : '章の最後のページ';
+    }
+    if (foot.textContent !== left) foot.textContent = left;
+    foot.style.display = left ? 'block' : 'none';
     $('gh-mark').style.display = marks.has(page) ? 'block' : 'none';
   }
 
@@ -792,6 +826,8 @@
     mark('layout-frames');
     if (seq !== layoutSeq) return;
     markInk();
+    // ページの割り方が変わるので、目次のページを調べ直すまでは章の残りを出さない
+    chapterStarts = [];
     page = 0;
     $('gh-root').style.transform = 'none';
     total = 1e9;
@@ -808,6 +844,9 @@
     var toc = await tocPages();
     mark('toc');
     if (seq !== layoutSeq) return;
+    chapterStarts = toc.map(function (t) { return t.page; }).filter(function (p, i, a) { return p >= 0 && a.indexOf(p) === i; })
+      .sort(function (a, b) { return a - b; });
+    updateChrome();
     post('toc', { toc: toc });
   }
 
@@ -935,6 +974,106 @@
     post('selection', { active: !!(sel && !sel.isCollapsed) });
   });
 
+  // ---------------------------------------------------------------- 注のポップアップ
+
+  // 注の番号を押したら、注の場所へ移らずに、画面の下に注の文だけを出す。
+  // 注かどうかは、注の印（epub:type="noteref" など）、注の側に元へ戻るリンクがあること、番号が小さな上付きの文字であること、のどれかで見分ける
+  var NOTE_TYPE = /(^|\s)(footnote|endnote|rearnote|note)(\s|$)/;
+  var noteEl = null, noteTarget = null;
+
+  function epubType(e) { return (e.getAttributeNS && e.getAttributeNS(OPS, 'type')) || e.getAttribute('epub:type') || ''; }
+  function isSecBox(n) {
+    return !n || n.nodeType !== 1 || n.id === 'gh-root' || n.classList.contains('gh-sec') || n.classList.contains('gh-body');
+  }
+
+  // 注の文のまとまり。注の印が付いた要素があればそれ、なければ行き先を含むいちばん近い段落などの箱
+  function noteBlock(el) {
+    for (var m = el; !isSecBox(m); m = m.parentNode) {
+      if (NOTE_TYPE.test(epubType(m)) || /(^|\s)doc-(foot|end)note(\s|$)/.test(m.getAttribute('role') || '')) return m;
+    }
+    for (var n = el; !isSecBox(n); n = n.parentNode) {
+      if (/^(aside|li|dd|dt|p|div|blockquote|td|section|footer)$/.test(n.localName)) return n;
+    }
+    return null;
+  }
+
+  // 注の側に、押した番号へ戻るリンクがあるか
+  function hasBackLink(a, block) {
+    var ids = [];
+    for (var n = a, k = 0; n && n.nodeType === 1 && k < 4; n = n.parentNode, k++) if (n.id) ids.push(n.id);
+    if (!ids.length) return false;
+    var links = block.querySelectorAll('a[data-gh-target]');
+    for (var i = 0; i < links.length; i++) if (ids.indexOf(links[i].getAttribute('data-gh-target')) >= 0) return true;
+    return block.localName === 'a' && ids.indexOf(block.getAttribute('data-gh-target')) >= 0;
+  }
+
+  function isNoteRef(a, el, block) {
+    if (/(^|\s)noteref(\s|$)/.test(epubType(a)) || /doc-noteref/.test(a.getAttribute('role') || '')) return true;
+    // 章の頭へのリンク（本の中の目次ページなど）は、印がなければ注として扱わない
+    if (/^gh-s\d+$/.test(el.id) || !block) return false;
+    // 行き先が注の番号のリンクそのもの（注の側から本文へ戻るリンク）は、今までどおりページを移る
+    var ref = el.closest('a[data-gh-target]') || (/^(sup|span|small)$/.test(el.localName) ? el.querySelector('a[data-gh-target]') : null);
+    if (ref) return false;
+    if (NOTE_TYPE.test(epubType(block)) || /doc-(foot|end)note/.test(block.getAttribute('role') || '')) return true;
+    if (hasBackLink(a, block)) return true;
+    var label = (a.textContent || '').trim();
+    return label.length > 0 && label.length <= 6 && !!(a.closest('sup') || a.querySelector('sup'));
+  }
+
+  // 注の文を写して、欄に入れる形にする。写しの id は外し、リンクは押しても動かないようにする
+  function noteContent(block) {
+    var parts = [block];
+    if (block.localName === 'dt') {
+      for (var s = block.nextElementSibling; s && s.localName === 'dd'; s = s.nextElementSibling) parts.push(s);
+    }
+    var box = document.createElement('div');
+    parts.forEach(function (p) { box.appendChild(p.cloneNode(true)); });
+    var withId = box.querySelectorAll('[id]');
+    for (var i = 0; i < withId.length; i++) withId[i].removeAttribute('id');
+    var links = box.querySelectorAll('a');
+    for (var j = 0; j < links.length; j++) { links[j].removeAttribute('data-gh-target'); links[j].removeAttribute('data-gh-ext'); }
+    var text = box.textContent.replace(/\s+/g, '');
+    // 文が無いもの、長すぎるもの（章の本文をまるごと包んだ箱など）は注として出さない
+    if ((!text && !box.querySelector('img,svg')) || text.length > 2000) return null;
+    return box;
+  }
+
+  function showNote(el, block) {
+    var content = noteContent(block);
+    if (!content) return false;
+    if (noteEl) removeNote(noteEl);
+    var n = document.createElement('div');
+    n.id = 'gh-note';
+    var body = document.createElement('div');
+    body.className = 'gh-note-body';
+    body.appendChild(content);
+    var go = document.createElement('div');
+    go.className = 'gh-note-go';
+    go.textContent = '注のページへ';
+    n.appendChild(body);
+    n.appendChild(go);
+    document.body.appendChild(n);
+    noteEl = n;
+    noteTarget = el;
+    void n.offsetHeight;
+    n.classList.add('gh-open');
+    post('note', { open: true });
+    return true;
+  }
+
+  function removeNote(n) { if (n.parentNode) n.parentNode.removeChild(n); }
+
+  function closeNote() {
+    if (!noteEl) return;
+    var n = noteEl;
+    noteEl = null;
+    noteTarget = null;
+    n.classList.remove('gh-open');
+    n.classList.add('gh-closing');
+    setTimeout(function () { removeNote(n); }, 170);
+    post('note', { open: false });
+  }
+
   document.addEventListener('click', function (e) {
     e.preventDefault();
     if (!ready) { post('tap', { x: e.clientX / (W || 1), y: e.clientY / (H || 1) }); return; }
@@ -945,12 +1084,29 @@
       return;
     }
     var t = e.target;
+    // 注の欄を出しているあいだは、欄の外を押すと閉じるだけ（ページは送らない）。欄の中は「注のページへ」だけが動く
+    if (noteEl) {
+      if (noteEl.contains(t)) {
+        if (t.closest && t.closest('.gh-note-go')) {
+          var dest = noteTarget;
+          closeNote();
+          if (dest) {
+            post('jump', { from: page });
+            goTo(pageOfElement(dest));
+          }
+        }
+        return;
+      }
+      closeNote();
+      return;
+    }
     var a = t.closest ? t.closest('a') : null;
     if (a) {
       var id = a.getAttribute('data-gh-target');
       if (id) {
         var el = $(id);
         if (el) {
+          if (isNoteRef(a, el, noteBlock(el)) && showNote(el, noteBlock(el))) return;
           post('jump', { from: page });
           goTo(pageOfElement(el));
         }
@@ -1053,6 +1209,7 @@
     search: function (q) { return searchBook(q, 500); },
     setSearch: function (hits, cur) { searchHits = hits || []; searchCur = cur; paintHighlights(); return true; },
     goTo: function (p) { return goTo(p); },
+    closeNote: function () { closeNote(); return true; },
     snippet: function () {
       var loc = curLoc || locationOfPage(page);
       return { loc: loc, text: textFrom(loc, 80) };

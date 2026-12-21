@@ -4,6 +4,10 @@ import com.glowhoo.glowhooreader.ui.Notice
 import com.glowhoo.glowhooreader.ui.WithNotices
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import com.glowhoo.glowhooreader.ui.CoverCache
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +22,9 @@ import com.glowhoo.glowhooreader.data.SettingsStore
 import com.glowhoo.glowhooreader.drive.DriveStore
 import com.glowhoo.glowhooreader.reader.ReaderActivity
 import com.glowhoo.glowhooreader.ui.GhTheme
+
+/** 起動したとき、表紙の読み込みを待つ長さの上限 */
+private const val WARM_WAIT_MS = 500L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,6 +74,18 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             } }
+        }
+        // 本棚の表紙を読み込み終えるまで（長くても 0.5 秒）起動画面のままにして、仮の表紙が一瞬見えないようにする
+        if (!CoverCache.warmed) {
+            val start = SystemClock.uptimeMillis()
+            val content = findViewById<View>(android.R.id.content)
+            content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!CoverCache.warmed && SystemClock.uptimeMillis() - start < WARM_WAIT_MS) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
         }
         // 起動したときに、最後に読んでいた本を開く設定（本を閉じれば、この本棚に戻る）
         if (savedInstanceState == null && SettingsStore.state.value.startWithLastBook) {

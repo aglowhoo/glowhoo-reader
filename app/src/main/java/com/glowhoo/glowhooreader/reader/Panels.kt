@@ -400,14 +400,28 @@ private fun FontDialog(currentId: String, bookId: String, onDismiss: () -> Unit)
 // ---------------------------------------------------------------- 明るさ・テーマ
 
 @Composable
-fun ThemePanel(s: ReaderSettings, book: Book) {
+fun ThemePanel(s: ReaderSettings, book: Book, night: Boolean) {
     PanelBox {
+        // 自動の切り替えがオンのときは、今どちらのテーマを選んでいるかを添える（選ぶと、今の時間帯のほうが変わる）
+        if (s.autoNight) {
+            Text(
+                if (night) "夜のテーマ" else "昼のテーマ",
+                color = PaperMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                textAlign = TextAlign.Center,
+            )
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             ReaderTheme.entries.forEach { t ->
                 val sel = t.id == s.theme
                 Column(
                     // 5つのテーマを1行に収めるため、幅を等分する
-                    Modifier.weight(1f).pressClickable { Look.change(book.id, LookKey.THEME) { it.copy(theme = t.id) } }.padding(vertical = 2.dp),
+                    Modifier.weight(1f).pressClickable {
+                        // 夜のテーマは全部の本で共通。昼のテーマは、今までどおり本ごとに覚える設定に従う
+                        if (night) SettingsStore.update { it.copy(nightTheme = t.id) }
+                        else Look.change(book.id, LookKey.THEME) { it.copy(theme = t.id) }
+                    }.padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // 小さな縦書きのページ。右の列から読む
@@ -456,7 +470,9 @@ fun ThemePanel(s: ReaderSettings, book: Book) {
         }
         CheckRow("システム設定を使用", s.useSystemBrightness) { v -> SettingsStore.update { it.copy(useSystemBrightness = v) } }
         CheckRow("画面の自動消灯を無効にする", s.keepScreenOn) { v -> SettingsStore.update { it.copy(keepScreenOn = v) } }
-        OwnLookRow(s, book, listOf(LookKey.THEME))
+        CheckRow("ダークモードのときは夜のテーマにする", s.autoNight) { v -> SettingsStore.update { it.copy(autoNight = v) } }
+        // 夜のテーマは本ごとに覚えないので、夜のあいだは「この本だけの設定です」を出さない
+        if (!night) OwnLookRow(s, book, listOf(LookKey.THEME))
     }
 }
 
@@ -593,6 +609,7 @@ private fun DirTab(label: String, selected: Boolean, modifier: Modifier, onClick
 fun OtherPanel(s: ReaderSettings) {
     PanelBox {
         CheckRow("書籍名とページ番号を表示", s.showHeader) { v -> SettingsStore.update { it.copy(showHeader = v) } }
+        CheckRow("章の残りページを表示", s.showChapterLeft) { v -> SettingsStore.update { it.copy(showChapterLeft = v) } }
         CheckRow("ステータスバーを常に表示", s.alwaysShowStatusBar) { v -> SettingsStore.update { it.copy(alwaysShowStatusBar = v) } }
     }
 }

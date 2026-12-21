@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import com.glowhoo.glowhooreader.data.Book
+import com.glowhoo.glowhooreader.epub.HighlightShare
 import com.glowhoo.glowhooreader.ui.CoverCache
 import com.glowhoo.glowhooreader.ui.Hairline
 import com.glowhoo.glowhooreader.ui.pressClickable
@@ -101,6 +102,8 @@ sealed interface ShelfDialog {
     data class Confirm(val title: String, val message: String, val okLabel: String, val onOk: () -> Unit) : ShelfDialog
     data class EditBook(val bookId: String) : ShelfDialog
     data class MoveBook(val bookId: String) : ShelfDialog
+    /** ハイライトとメモの書き出し（共有かコピーを選ぶ） */
+    data class ExportMarks(val bookId: String) : ShelfDialog
     /** 選んだ何冊かを、まとめて同じ段へ移す */
     data class MoveBooks(val bookIds: List<String>, val onDone: () -> Unit) : ShelfDialog
     data class RowMenu(val rowId: String) : ShelfDialog
@@ -147,6 +150,10 @@ fun ShelfDialogs(
                 onDismiss = onDismiss,
                 items = buildList<Pair<String, () -> Unit>> {
                     add("置き場所を変える" to { onShow(ShelfDialog.MoveBook(book.id)) })
+                    // 章の名前を本の目次から取るので、ダウンロードしていない灰色の本では出さない
+                    if (book.downloaded && book.marks.isNotEmpty()) {
+                        add("ハイライトを書き出す" to { onShow(ShelfDialog.ExportMarks(book.id)) })
+                    }
                     if (book.downloaded) {
                         add(
                             "表紙を読み込み直す" to {
@@ -219,6 +226,24 @@ fun ShelfDialogs(
                 dialog.onDone()
                 onDismiss()
             }
+        }
+
+        is ShelfDialog.ExportMarks -> {
+            val book = state.books.firstOrNull { it.id == dialog.bookId } ?: return
+            MenuDialog(
+                title = "ハイライトを書き出す",
+                onDismiss = onDismiss,
+                items = listOf(
+                    "共有" to {
+                        onDismiss()
+                        scope.launch { HighlightShare.share(context, book, HighlightShare.text(book)) }
+                    },
+                    "コピー" to {
+                        onDismiss()
+                        scope.launch { HighlightShare.copy(context, HighlightShare.text(book)) }
+                    },
+                ),
+            )
         }
 
         is ShelfDialog.MoveBook -> {

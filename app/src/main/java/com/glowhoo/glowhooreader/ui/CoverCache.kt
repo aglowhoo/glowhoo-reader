@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.glowhoo.glowhooreader.data.Book
 import com.glowhoo.glowhooreader.data.Library
+import com.glowhoo.glowhooreader.data.LibraryState
 import java.util.concurrent.ConcurrentHashMap
 
 /** 本棚に並べる表紙の縮小画像と、表紙の縦横の比 */
@@ -22,6 +23,27 @@ object CoverCache {
     }
 
     fun clear() = cache.evictAll()
+
+    /** 起動したときの表紙の読み込みが済んだか（済むまで、本棚は起動画面のまま待つ） */
+    @Volatile
+    var warmed = false
+        private set
+
+    /**
+     * 起動してすぐ見える本棚（今の本棚）の表紙を、本棚を描く前に読み込んでおく。
+     * 描いてから読み込むと、読み終えるまでのあいだ仮の表紙が一瞬見えるため。段の上から、並びの順に limit 冊まで
+     */
+    fun warmUp(state: LibraryState, limit: Int = 60) {
+        try {
+            val shelf = Library.allShelves(state).firstOrNull { it.id == state.currentShelfId } ?: Library.unsortedShelf
+            shelf.rows
+                .flatMap { r -> state.books.filter { it.rowId == r.id }.sortedWith(Library.shelfOrder) }
+                .take(limit)
+                .forEach { runCatching { load(it) } }
+        } finally {
+            warmed = true
+        }
+    }
 
     private fun key(book: Book) = "${book.id}:${book.coverVersion}"
 
