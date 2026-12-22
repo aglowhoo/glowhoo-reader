@@ -1,0 +1,225 @@
+{
+  "about": [
+    "端末2〜3台が1つの同期ファイル（glowhoo-sync.json）を読み書きしたときに、本棚がどう合うかの筋書き。",
+    "スマホ版（app/src/test の SyncScenarioTest）とパソコン版の両方が、同じ筋書きを通るようにする。書き方は README.md"
+  ],
+  "preludes": {
+    "pair": [
+      ["p", "shelf", "棚A"],
+      ["p", "row", "棚A", "段1", "r"],
+      ["p", "add", ["a", "b", "c"]],
+      ["p", "move", ["a", "b", "c"], "r"],
+      ["p", "sync"],
+      ["t", "sync"]
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "新しい端末に、本棚がそのまま届く",
+      "prelude": "pair",
+      "steps": [
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "t", "r", ["a", "b", "c"]],
+        ["expect", "noneDownloaded", "t"]
+      ]
+    },
+    {
+      "name": "構成も置き場所も並びも、最後に変えた端末に合う",
+      "prelude": "pair",
+      "steps": [
+        ["p", "place", "a", "r", null],
+        ["p", "shelf", "棚P"],
+        ["t", "place", "c", "r", "a"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "p", "r", ["c", "a", "b"]],
+        ["expect", "shelves", "p", ["棚A"]]
+      ]
+    },
+    {
+      "name": "先に変えた端末が後から同期しても、最後に変えたほうに合う",
+      "prelude": "pair",
+      "steps": [
+        ["p", "place", "a", "r", null],
+        ["t", "place", "c", "r", "a"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "p", "r", ["c", "a", "b"]]
+      ]
+    },
+    {
+      "name": "片方にしかない本は未分類に入る",
+      "prelude": "pair",
+      "steps": [
+        ["p", "add", ["x"]],
+        ["p", "move", ["x"], "r"],
+        ["t", "place", "c", "r", "a"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "p", "UNSORTED", ["x"]],
+        ["expect", "row", "p", "r", ["c", "a", "b"]]
+      ]
+    },
+    {
+      "name": "本を加えただけでは、ほかの端末の並べ替えを消さない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "place", "a", "r", null],
+        ["t", "add", ["y", "z"]],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "t", "r", ["b", "c", "a"]],
+        ["expect", "row", "p", "UNSORTED", ["y", "z"]]
+      ]
+    },
+    {
+      "name": "外した本は、ほかの端末で後から動かしても戻らない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "delete", ["a"]],
+        ["t", "place", "a", "r", null],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "t", "r", ["b", "c"]]
+      ]
+    },
+    {
+      "name": "外してから加え直した本は、消えない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "delete", ["a"]],
+        ["p", "sync"],
+        ["p", "add", ["a"]],
+        ["p", "update", "a", { "location": [7, 0], "lastReadAt": 100 }],
+        ["p", "sync"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "p", "UNSORTED", ["a"]],
+        ["expect", "location", "p", "a", [7, 0]],
+        ["expect", "location", "t", "a", [7, 0]]
+      ]
+    },
+    {
+      "name": "ほかの端末が外したことを知る前に加え直しても、消えない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "delete", ["a"]],
+        ["p", "add", ["a"]],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "row", "t", "UNSORTED", ["a"]]
+      ]
+    },
+    {
+      "name": "同じ本を2台で別々に加えても、1冊になり同じ所に並ぶ",
+      "prelude": "pair",
+      "steps": [
+        ["p", "add", ["x"]],
+        ["p", "add", ["y"]],
+        ["t", "add", ["y"]],
+        ["t", "add", ["x"]],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "rowSet", "p", "UNSORTED", ["x", "y"]],
+        ["expect", "sameRow", "p", "t", "UNSORTED"]
+      ]
+    },
+    {
+      "name": "初めてつなぐ端末で先に本棚を作っていても、ドライブの本棚は消えない",
+      "prelude": "pair",
+      "steps": [
+        ["n", "shelf", "新しい棚"],
+        ["n", "row", "新しい棚", "段", "own"],
+        ["n", "add", ["local1"], "local"],
+        ["n", "move", ["local1"], "own"],
+        ["n", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "n"],
+        ["expect", "shelves", "p", ["棚A", "新しい棚"]],
+        ["expect", "row", "n", "r", ["a", "b", "c"]],
+        ["expect", "row", "n", "own", ["local1"]],
+        ["expect", "absent", "p", "local1"]
+      ]
+    },
+    {
+      "name": "端末から取り込んだ本は、動かしてもほかの端末に影響せず、段がなくなれば未分類へ",
+      "prelude": "pair",
+      "steps": [
+        ["t", "add", ["local1"], "local"],
+        ["t", "move", ["local1"], "r"],
+        ["expect", "sameLayoutTime", "p", "t"],
+        ["p", "deleteRow", "r"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "bookRow", "t", "local1", "UNSORTED"]
+      ]
+    },
+    {
+      "name": "読書位置は新しいほう、しおりは両方、消したしおりは戻らない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "update", "a", { "addBookmarks": ["m1", "m2"] }],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["p", "update", "a", { "location": [1, 1], "lastReadAt": 100, "removeBookmarks": ["m1"] }],
+        ["t", "update", "a", { "location": [2, 2], "lastReadAt": 200, "addBookmarks": ["m3"] }],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "location", "p", "a", [2, 2]],
+        ["expect", "location", "t", "a", [2, 2]],
+        ["expect", "bookmarks", "p", "a", ["m2", "m3"]],
+        ["expect", "bookmarks", "t", "a", ["m2", "m3"]]
+      ]
+    },
+    {
+      "name": "隠しフォルダへ移し替えたつながりは、古いつながりに戻らない",
+      "prelude": "pair",
+      "steps": [
+        ["p", "update", "a", { "driveId": "hidden-a" }],
+        ["*", "hidden", ["hidden-a"]],
+        ["t", "sync"],
+        ["p", "sync"],
+        ["t", "sync"],
+        ["expect", "driveId", "p", "a", "hidden-a"],
+        ["expect", "driveId", "t", "a", "hidden-a"]
+      ]
+    },
+    {
+      "name": "3台がばらばらに変えても、何度か同期すればそろう",
+      "prelude": "pair",
+      "steps": [
+        ["u", "sync"],
+        ["p", "add", ["x"]],
+        ["t", "add", ["y"]],
+        ["u", "renameShelf", "棚A", "棚Z"],
+        ["p", "move", ["b"], "UNSORTED"],
+        ["t", "delete", ["c"]],
+        ["t", "sync"], ["u", "sync"], ["p", "sync"],
+        ["t", "sync"], ["u", "sync"], ["p", "sync"],
+        ["t", "sync"], ["u", "sync"], ["p", "sync"],
+        ["expect", "same", "p", "t"],
+        ["expect", "same", "p", "u"],
+        ["expect", "books", "p", ["a", "b", "x", "y"]],
+        ["expect", "row", "p", "r", ["a"]],
+        ["expect", "stable", "p"]
+      ]
+    }
+  ]
+}

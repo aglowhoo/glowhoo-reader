@@ -13,7 +13,7 @@ plugins {
 // アプリのバージョン（メジャー.マイナー）。アップデートのたびに、どちらかを上げる（決まりは CLAUDE.md の「バージョン」）。
 // versionCode はここから自動で決まる（メジャー×100＋マイナー。マイナーは 99 まで）
 val versionMajor = 3
-val versionMinor = 14
+val versionMinor = 17
 
 android {
     namespace = "com.glowhoo.glowhooreader"

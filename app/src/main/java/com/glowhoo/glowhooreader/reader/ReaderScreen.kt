@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReaderScreen(c: ReaderController, onClose: () -> Unit) {
+fun ReaderScreen(c: ReaderController, rotate: RotateAsk, onClose: () -> Unit) {
     val common by SettingsStore.state.collectAsState()
     val lib by Library.state.collectAsState()
     val book = lib.books.firstOrNull { it.id == c.bookId }
@@ -242,6 +242,7 @@ fun ReaderScreen(c: ReaderController, onClose: () -> Unit) {
 
     if (c.showInfo) BookInfoDialog(book) { c.showInfo = false }
     c.remotePosition?.let { r -> RemotePositionDialog(r, onAnswer = c::answerRemotePosition) }
+    rotate.asking?.let { to -> RotateDialog(to, onAnswer = rotate::answer) }
     if (c.searchOpen) SearchScreen(c)
     c.markDraft?.let { d -> MarkDialog(c, d) }
 }
@@ -364,8 +365,10 @@ private fun PageRow(c: ReaderController, book: Book) {
         // ページ番号が真ん中に来るよう、右のしおりボタンと同じ幅をあける
         Spacer(Modifier.width(40.dp))
         val shown = (c.sliderPreview ?: c.page) + 1
+        // 見開きでは「3-4/120」のように2ページを出す（スライダーを動かしているあいだは、動かした先のページだけ）
+        val label = if (c.spread && c.sliderPreview == null && c.lastVisible > c.page) "$shown-${c.lastVisible + 1}" else "$shown"
         Text(
-            if (c.total > 0) "$shown/${c.total}" else "–",
+            if (c.total > 0) "$label/${c.total}" else "–",
             color = Paper,
             fontSize = 15.sp,
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -431,6 +434,18 @@ private fun RemotePositionDialog(r: RemotePosition, onAnswer: (Boolean) -> Unit)
         title = { Text("最新の読書位置") },
         text = { Text("ほかの端末で ${r.page + 1} ページを開いていました。\nそこへ移動しますか？", lineHeight = 22.sp) },
         confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("移動する") } },
+        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("このまま") } },
+    )
+}
+
+/** 端末の縦横が変わったとき、画面も切り替えるかを聞く（3.17）。外をタップして閉じたときは「このまま」 */
+@Composable
+private fun RotateDialog(to: Int, onAnswer: (Boolean) -> Unit) {
+    val name = if (to == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "横向き" else "縦向き"
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text("${name}に切り替えますか？") },
+        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("切り替える") } },
         dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("このまま") } },
     )
 }

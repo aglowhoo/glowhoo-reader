@@ -610,6 +610,7 @@ fun OtherPanel(s: ReaderSettings) {
     PanelBox {
         CheckRow("書籍名とページ番号を表示", s.showHeader) { v -> SettingsStore.update { it.copy(showHeader = v) } }
         CheckRow("章の残りページを表示", s.showChapterLeft) { v -> SettingsStore.update { it.copy(showChapterLeft = v) } }
+        CheckRow("横向きの広い画面では見開きにする", s.spread) { v -> SettingsStore.update { it.copy(spread = v) } }
         CheckRow("ステータスバーを常に表示", s.alwaysShowStatusBar) { v -> SettingsStore.update { it.copy(alwaysShowStatusBar = v) } }
     }
 }

@@ -28,6 +28,8 @@ data class Shelf(val id: String, val name: String, val rows: List<ShelfRow>, val
 /**
  * 本の中の位置。spine は章（spineの順番）、offset はその章の本文の何文字目か。
  * offset が -1 のときは章の先頭（表紙や挿絵だけのページなど）。
+ * -2 以下のときは章の中の絵で、-(2 + 章の中で何番目の絵か)（章の途中の、絵だけで文字のないページ。3.17）。
+ * 3.16 までの版では、-2 以下も章の先頭として扱われる。
  */
 data class Location(val spine: Int, val offset: Int)
 

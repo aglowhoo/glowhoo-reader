@@ -74,7 +74,7 @@ fun TocPanel(c: ReaderController, book: Book, onJump: (Int) -> Unit, onInfo: () 
     // タブに指が届きやすいよう、画面の4割ほどの高さにとどめる
     val height = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
     // いま読んでいる章：いまのページより前にある、いちばん近い目次の項目
-    val currentToc = c.toc.indices.lastOrNull { c.toc[it].page in 0..c.page }
+    val currentToc = c.toc.indices.lastOrNull { c.toc[it].page in 0..c.lastVisible }
     val pager = rememberPagerState(initialPage = c.tocTab) { 3 }
     val scope = rememberCoroutineScope()
     // 払って切り替えたら、タブの線もついてくる（半分を越えたところで移る）

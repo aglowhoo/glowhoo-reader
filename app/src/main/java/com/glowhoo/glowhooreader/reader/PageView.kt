@@ -437,6 +437,9 @@ class PageView(context: Context, private val server: BookServer, bridge: ReaderB
         overlay.alpha = 1f
         curtain.visibility = GONE
         webView.translationX = 0f
+        // 指で引いてめくると、画面の外にあるあいだに描いた所が抜けたまま残ることがある（右端のしおりの印など）。
+        // 元の位置に収まったところで、必ず描き直す
+        webView.invalidate()
         busy = false
     }
 

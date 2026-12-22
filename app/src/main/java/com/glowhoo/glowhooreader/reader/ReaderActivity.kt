@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 
 class ReaderActivity : ComponentActivity() {
     private var controller: ReaderController? = null
+    private var rotateAsk: RotateAsk? = null
     private var resumedOnce = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +47,8 @@ class ReaderActivity : ComponentActivity() {
             return
         }
         controller = c
+        val rotate = RotateAsk(this)
+        rotateAsk = rotate
 
         // 読書画面を開いている間に、同期でほかの端末の読書位置が届いたら、移動するかを聞く
         lifecycleScope.launch {
@@ -65,7 +68,7 @@ class ReaderActivity : ComponentActivity() {
         }
 
         setContent {
-            GhTheme { WithNotices { ReaderScreen(c, onClose = { finish() }) } }
+            GhTheme { WithNotices { ReaderScreen(c, rotate, onClose = { finish() }) } }
         }
     }
 
@@ -98,8 +101,14 @@ class ReaderActivity : ComponentActivity() {
         resumedOnce = true
     }
 
+    override fun onStart() {
+        super.onStart()
+        rotateAsk?.start()
+    }
+
     override fun onStop() {
         super.onStop()
+        rotateAsk?.stop()
         // 次に開いたときにすぐ見せる、今のページの画像を保存する
         controller?.saveShot()
         // 本を閉じたり別のアプリへ移ったりしたら、読書位置などをすぐ同期する

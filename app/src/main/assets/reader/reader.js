@@ -4,6 +4,10 @@
  * 本のすべての章（spine）を1つの文書につなげ、CSSの段組み（multi-column）で1画面＝1段に区切る。
  *   横書き：段は右へ並ぶ。translateX で1画面ずつずらす
  *   縦書き：段は下へ並ぶ（vertical-rl の段組みは行の向き＝下方向に段が増える）。translateY で1画面ずつずらす
+ * 見開き（横向きの広い画面。22）：1ページは画面の半分（PW）の幅で、2ページずつ送る。page は見開きの最初のページ（偶数）。
+ *   横書き：段は右へ並び、左のページが先。translateX で PW ずつずらす
+ *   縦書き：段組みの折り返し（column-wrap）で、1段ごとに左へ並べ、右のページが先。translateX で右へ PW ずつずらす
+ *   章の始まりは見開きの最初のページ（縦書きは右、横書きは左）にそろえ、合わないときは空白のページ（gh-blank）を入れる
  * ページ送りのスライドはアプリ側（PageView）が画面の写しを使って行う。
  * 位置は {spine: 章, offset: 章の本文の何文字目か} で表し、文字サイズを変えても同じ場所に戻れるようにする。
  */
@@ -22,11 +26,15 @@
 
   var cfg = null, S = null, vertical = false;
   var W = 0, H = 0, page = 0, total = 1;
+  var spread = false, PW = 0;   // 見開きか、1ページの幅（見開きでなければ W）
+  var blankPages = new Set();   // 章の始まりをそろえるために入れた空白のページ
   var textNodes = [];      // {n: Text, spine, start}
   var secStarts = [];      // 章ごとの最初のページ
   var imagePages = new Set(); // 絵だけのページ（ページ番号を出さない）
   var spineMap = new Map(); // デコード済みのパス -> 章番号
   var ready = false, layoutSeq = 0, marks = new Set(), tocRaw = null, curLoc = null;
+  var markLocs = [], markPages = []; // しおりの位置と、今の組み方でのページ
+  var keepLocs = null;         // 組み直す前に見えていたしおりの位置（向きを変えたときだけ）
   var chapterStarts = []; // 目次の各項目が始まるページ（小さい順。同じページは1つ）。章の残りページを数えるのに使う
   var range = document.createRange();
   var fontReady = Promise.resolve();
@@ -279,7 +287,7 @@
 
   function applyCss() {
     var mt = S.mt, mb = S.mb, ms = S.ms;
-    var cw = Math.max(50, W - 2 * ms), ch = Math.max(50, H - mt - mb);
+    var cw = Math.max(50, PW - 2 * ms), ch = Math.max(50, H - mt - mb);
     var wm = vertical ? 'vertical-rl' : 'horizontal-tb';
     var colW = vertical ? ch : cw;
     var gap = vertical ? (mt + mb) : (2 * ms);
@@ -298,11 +306,15 @@
       '#gh-root{box-sizing:border-box !important;display:block !important;width:' + W + 'px !important;height:' + H + 'px !important;margin:0 !important;' +
       'padding:' + mt + 'px ' + ms + 'px ' + mb + 'px ' + ms + 'px !important;column-fill:auto !important;column-width:' + colW + 'px !important;' +
       'column-gap:' + gap + 'px !important;column-count:auto !important;writing-mode:inherit !important;-webkit-writing-mode:inherit !important;' +
+      // 縦書きの見開き：1段の高さ＝画面の高さのまま、段の並びを1段ごとに折り返して左へ並べる（行の幅＝1ページの本文の幅）
+      (spread && vertical ? 'column-wrap:wrap !important;column-height:' + cw + 'px !important;row-gap:' + (2 * ms) + 'px !important;' : '') +
       'line-height:' + lh + ' !important;visibility:hidden;}\n' +
       'html.gh-ready #gh-root{visibility:visible;}\n' +
       '#gh-root>section.gh-sec{display:block !important;writing-mode:inherit !important;-webkit-writing-mode:inherit !important;' +
       'margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;max-width:none !important;max-height:none !important;' +
       'break-before:column;}\n' +
+      // 見開きで章の始まりをそろえるための、空白のページ
+      '#gh-root>div.gh-blank{display:block !important;break-before:column;margin:0 !important;padding:0 !important;' + (vertical ? 'width:1px;height:auto;' : 'height:1px;width:auto;') + '}\n' +
       // 元の body にあたる箱。箱としての大きさや余白は持たせず、書字方向はページ全体に合わせる
       '#gh-root>section.gh-sec>div.gh-body{display:block !important;writing-mode:inherit !important;-webkit-writing-mode:inherit !important;' +
       'margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;max-width:none !important;max-height:none !important;}\n' +
@@ -321,7 +333,7 @@
       // 縦書きは絵の右端が右余白の内側に来るので右へ、横書きは左余白の内側に来るので左へずらす
       '#gh-root>section.gh-fullimg img,#gh-root>section.gh-fullimg svg{display:block !important;position:relative !important;' +
       'left:' + (vertical ? ms : -ms) + 'px !important;top:' + (-mt) + 'px !important;' +
-      'width:' + W + 'px !important;height:' + H + 'px !important;max-width:none !important;max-height:none !important;margin:0 !important;' +
+      'width:' + PW + 'px !important;height:' + H + 'px !important;max-width:none !important;max-height:none !important;margin:0 !important;' +
       'object-fit:contain !important;}\n' +
       '#gh-root,#gh-root *{orphans:1 !important;widows:1 !important;}\n' +
       '#gh-root img.gh-ink,#gh-note img.gh-ink{filter:url(#gh-ink) !important;}\n' +
@@ -346,22 +358,36 @@
       '#gh-root a,#gh-root a:link,#gh-root a:visited{color:inherit !important;text-decoration:none !important;}\n' +
       // 左上の「ページ番号 ｜ 書名」。右端はしおりの印（右から20〜34px）にかからない所まで使い、
       // 書名が入りきらないときだけ「…」で切る
-      '#gh-header{position:fixed;top:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
+      // 見開きでは、左のページは左上に「ページ番号 ｜ 書名」、右のページは右上にページ番号だけを出す
+      // （#gh-header は見開きの最初のページ、#gh-header2 は次のページ）
+      '.gh-hd{position:fixed;top:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
       'font:12px/1.4 sans-serif;color:' + S.fg + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
       'z-index:10;pointer-events:none;}\n' +
       // 本の CSS（body の text-align:center など）が見出しに効いて位置がずれないよう、文字の並びを固定する
-      '#gh-header,#gh-header *{text-align:left !important;text-indent:0 !important;letter-spacing:normal !important;' +
+      '.gh-hd,.gh-hd *{text-align:left !important;text-indent:0 !important;letter-spacing:normal !important;' +
       'margin-top:0 !important;margin-bottom:0 !important;padding:0 !important;}\n' +
       // ページ番号は濃く太め、書名は薄く。間に細い縦線を入れて、書名が数字で始まっても番号と混ざらないようにする
-      '#gh-header .gh-pn{font-weight:600;opacity:.8;}\n' +
-      '#gh-header .gh-sep{opacity:.3;margin:0 6px;}\n' +
-      '#gh-header .gh-ttl{opacity:.55;}\n' +
+      '.gh-hd .gh-pn{font-weight:600;opacity:.8;}\n' +
+      '.gh-hd .gh-sep{opacity:.3;margin:0 6px;}\n' +
+      '.gh-hd .gh-ttl{opacity:.55;}\n' +
+      (spread ? (function () {
+        // 左のページは真ん中の手前まで。右のページの番号は、左の番号と同じだけ端から離す
+        var l = vertical ? '#gh-header2' : '#gh-header', r = vertical ? '#gh-header' : '#gh-header2';
+        return l + '{right:' + (PW + 8) + 'px;}\n' +
+          r + '{left:' + (PW + 8) + 'px;right:8px;text-align:right !important;}\n' +
+          r + ' .gh-sep,' + r + ' .gh-ttl{display:none;}\n' +
+          '#gh-foot{right:' + (PW + 8) + 'px !important;}\n';
+      })() : '') +
       // 左下の「章の残り 8ページ」。上の書名と同じ小さな文字で、下の余白の中に、上の書名と同じだけ端から離して置く
       '#gh-foot{position:fixed;bottom:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
       'font:12px/1.4 sans-serif;color:' + S.fg + ';opacity:.55;white-space:nowrap;overflow:hidden;text-align:left !important;text-indent:0 !important;' +
       'letter-spacing:normal !important;margin:0 !important;padding:0 !important;z-index:10;pointer-events:none;display:none;}\n' +
-      '#gh-mark{position:fixed;top:' + S.insetTop + 'px;right:20px;width:14px;height:26px;background:#d64541;z-index:10;pointer-events:none;' +
-      'clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);display:none;}\n' +
+      // しおりの印。見開きでは右上のページ番号にかからないよう、その左に出す
+      '#gh-mark{position:fixed;top:' + S.insetTop + 'px;right:' + (spread ? 44 : 20) + 'px;box-sizing:content-box;width:0;height:20px;z-index:10;pointer-events:none;' +
+      // 下の端の切れ込みは、透明な下の枠線で作る。印はいつも置いておき、出すときだけ色を付ける。
+      // 出し入れ（display）にすると、指で引いて戻るとき、画面の外にあるあいだに出した印が描かれないことがあった
+      'border:solid transparent;border-width:0 7px 6px;}\n' +
+      '#gh-mark.gh-on{border-left-color:#d64541;border-right-color:#d64541;}\n' +
       // 注の欄。本文と同じ紙の色と文字で下から出す。縦書きの本でも横書きで組む（下から出す横長の欄に収まりやすいため）
       '#gh-note{position:fixed;left:0;right:0;bottom:0;z-index:20;box-sizing:border-box;display:flex;flex-direction:column;max-height:46%;' +
       'padding:18px 20px 0;background:' + S.bg + ';color:' + S.fg + ';box-shadow:0 -6px 20px rgba(0,0,0,.14);' +
@@ -423,8 +449,18 @@
   // ---------------------------------------------------------------- ページの計算
 
   function clampPage(p) { return Math.max(0, Math.min(total - 1, p)); }
-  function pageOfPoint(x, y) {
-    return clampPage(vertical ? Math.floor((y + page * H) / H) : Math.floor((x + page * W) / W));
+  // 画面の点が、本の何ページ目か（見開きの縦書きは、右端から左へ数える）
+  function rawPageOfPoint(x, y) {
+    if (!vertical) return Math.floor((x + page * PW) / PW);
+    if (spread) return Math.floor((W - x + page * PW) / PW);
+    return Math.floor((y + page * H) / H);
+  }
+  function pageOfPoint(x, y) { return clampPage(rawPageOfPoint(x, y)); }
+  // 今のページを出すための本文のずらし方（下線の層も同じだけずらす）
+  function shiftOf(p) {
+    if (!vertical) return { x: -p * PW, y: 0 };
+    if (spread) return { x: p * PW, y: 0 };
+    return { x: 0, y: -p * H };
   }
   function pageOfRect(r) { return pageOfPoint(r.left + r.width / 2, r.top + r.height / 2); }
   function pageOfEdge(r) { return pageOfPoint(r.left + 1, r.top + 1); }
@@ -462,8 +498,11 @@
 
   function computeTotal() {
     var r = $('gh-end').getBoundingClientRect();
-    var pos = vertical ? r.top + page * H : r.left + page * W;
-    total = Math.max(1, Math.floor((pos - 0.5) / (vertical ? H : W)) + 1);
+    var pos, size;
+    if (!vertical) { pos = r.left + page * PW; size = PW; }
+    else if (spread) { pos = W - r.right + page * PW; size = PW; }
+    else { pos = r.top + page * H; size = H; }
+    total = Math.max(1, Math.floor((pos - 0.5) / size) + 1);
   }
 
   function computeSecStarts() {
@@ -478,12 +517,18 @@
     }
   }
 
-  // 絵がどのページにあるか（組み立てのたびに作り直す）
+  // 絵がどのページにあるか（組み立てのたびに作り直す）。nth は、章の中で何番目の絵か（0 から）
   var imagePagesList = [];
   function computeImagePages() {
     imagePagesList = [];
-    var imgs = document.querySelectorAll('#gh-root img');
-    for (var k = 0; k < imgs.length; k++) imagePagesList.push({ img: imgs[k], page: pageOfElement(imgs[k]) });
+    var secs = document.querySelectorAll('#gh-root > section.gh-sec');
+    for (var s = 0; s < secs.length; s++) {
+      var imgs = secs[s].querySelectorAll('img,svg');
+      for (var k = 0; k < imgs.length; k++) {
+        if (!imgs[k].getClientRects().length) continue;
+        imagePagesList.push({ img: imgs[k], page: pageOfElement(imgs[k]), spine: +secs[s].getAttribute('data-spine'), nth: k });
+      }
+    }
   }
 
   // 今のページと前後1ページにある絵を、先にデコードしておく。
@@ -491,7 +536,7 @@
   function warmImages(p) {
     for (var k = 0; k < imagePagesList.length; k++) {
       var e = imagePagesList[k];
-      if (Math.abs(e.page - p) <= 1 && e.img.decode) e.img.decode().catch(function () {});
+      if (e.page >= p - (spread ? 2 : 1) && e.page <= p + (spread ? 3 : 1) && e.img.decode) e.img.decode().catch(function () {});
     }
   }
 
@@ -509,6 +554,12 @@
       if (e.spine < loc.spine || (e.spine === loc.spine && e.start <= loc.offset)) { k = mid; lo = mid + 1; } else hi = mid - 1;
     }
     return k;
+  }
+
+  // 位置が絵を指しているとき（offset が -2 以下）の、その絵。絵の位置は offset = -(2 + 章の中で何番目の絵か) で表す
+  function imageOfLocation(loc) {
+    if (loc.offset > -2) return null;
+    return imagePagesList.find(function (e) { return e.spine === loc.spine && e.nth === -2 - loc.offset; }) || null;
   }
 
   // そのページの最初の文字の位置
@@ -544,13 +595,21 @@
     // 表紙や挿絵だけのページは「章の先頭」として覚える
     var s = sectionOfPage(p);
     if (s >= 0 && secStarts[s] === p && (!res || res.page === null || res.page > p || res.spine !== s)) return { spine: s, offset: -1 };
+    // 文字がなく絵だけのページ（見開き）は、その絵の位置として覚える。次の文字の位置にすると、あとのページを指してしまう
+    var im = imagePagesList.find(function (e) { return e.page >= p; });
+    if (im && (!res || res.page === null || res.page < p || im.page < res.page)) {
+      return { spine: im.spine, offset: im.img.closest('.gh-fullimg') ? -1 : -2 - im.nth };
+    }
     return res ? { spine: res.spine, offset: res.offset } : { spine: 0, offset: -1 };
   }
 
   function pageOfLocation(loc) {
     if (!loc) return 0;
     var secStart = secStarts[loc.spine] != null ? secStarts[loc.spine] : 0;
-    if (loc.offset < 0) return secStart;
+    if (loc.offset < 0) {
+      var im = imageOfLocation(loc);
+      return im ? im.page : secStart;
+    }
     var k = findEntry(loc), e = textNodes[k];
     if (!e || e.spine !== loc.spine) return secStart;
     var i = Math.max(0, Math.min(loc.offset - e.start, e.n.data.length - 1));
@@ -655,7 +714,7 @@
   }
   function drawUnderlines() {
     var layer = underlineLayer(), frag = document.createDocumentFragment();
-    var ox = vertical ? 0 : page * W, oy = vertical ? page * H : 0;
+    var sh = shiftOf(page), ox = -sh.x, oy = -sh.y;
     textMarks.forEach(function (m) {
       if (m.style !== 'underline') return;
       var r = rangeOfLocs(m.start, m.end);
@@ -724,7 +783,10 @@
       k = Math.max(0, findEntry(loc));
       if (textNodes[k].spine === loc.spine) i = Math.max(0, loc.offset - textNodes[k].start);
     } else {
-      k = textNodes.findIndex(function (e) { return e.spine >= loc.spine; });
+      var im = imageOfLocation(loc);
+      k = textNodes.findIndex(function (e) {
+        return e.spine >= loc.spine && (!im || (im.img.compareDocumentPosition(e.n) & Node.DOCUMENT_POSITION_FOLLOWING));
+      });
       if (k < 0) return '';
     }
     var out = '', e = textNodes[k];
@@ -737,40 +799,60 @@
   function goTo(p, notify) {
     closeNote();
     p = clampPage(Math.round(p) || 0);
+    // 見開きでは、見開きの最初のページ（偶数）から出す
+    if (spread) p -= p % 2;
     page = p;
-    $('gh-root').style.transform = vertical ? 'translate(0px,' + (-p * H) + 'px)' : 'translate(' + (-p * W) + 'px,0px)';
+    var sh = shiftOf(p);
+    $('gh-root').style.transform = 'translate(' + sh.x + 'px,' + sh.y + 'px)';
     var ul = $('gh-ul');
     if (ul) ul.style.transform = $('gh-root').style.transform;
     updateChrome();
     warmImages(page);
     if (notify !== false) {
       curLoc = locationOfPage(page);
-      post('page', { page: page, total: total, loc: curLoc });
+      post('page', { page: page, total: total, loc: curLoc, spread: spread });
     }
     return page;
   }
 
-  function updateChrome() {
-    var h = $('gh-header');
+  // 上の「ページ番号 ｜ 書名」を1つ書く。絵だけのページ・空白のページ・本の終わりのあとでは出さない
+  function fillHeader(h, p) {
     if (!h.firstChild) {
+      h.classList.add('gh-hd');
       ['gh-pn', 'gh-sep', 'gh-ttl'].forEach(function (c) { var s = document.createElement('span'); s.className = c; h.appendChild(s); });
       h.children[1].textContent = '｜';
     }
-    h.children[0].textContent = String(page + 1);
+    h.children[0].textContent = String(p + 1);
     h.children[2].textContent = cfg.title || '';
-    h.style.display = S.showHeader && !imagePages.has(page) ? 'block' : 'none';
+    h.style.display = S.showHeader && p < total && !imagePages.has(p) && !blankPages.has(p) ? 'block' : 'none';
+  }
+
+  function updateChrome() {
+    fillHeader($('gh-header'), page);
+    var h2 = $('gh-header2');
+    if (spread) {
+      if (!h2) {
+        h2 = document.createElement('div');
+        h2.id = 'gh-header2';
+        $('gh-header').parentNode.insertBefore(h2, $('gh-header').nextSibling);
+      }
+      fillHeader(h2, page + 1);
+    } else if (h2) h2.style.display = 'none';
+    // 見開きでは、章の残りは見開きのあとのページで数える（あとのページが空白か本の終わりのあとなら、前のページで）
+    var last = spread && page + 1 < total && !blankPages.has(page + 1) ? page + 1 : page;
     // 章の残りページ：次の目次の項目が始まるページ（なければ本の終わり）まで、このページのあとに何ページあるか。
     // 絵だけのページ、目次のない本、最初の項目より前のページでは出さない
     var foot = $('gh-foot'), left = '';
-    if (S.showChapterLeft && !imagePages.has(page) && chapterStarts.length && page >= chapterStarts[0]) {
+    if (S.showChapterLeft && !imagePages.has(last) && !blankPages.has(last) && chapterStarts.length && last >= chapterStarts[0]) {
       var next = total;
-      for (var ci = 0; ci < chapterStarts.length; ci++) if (chapterStarts[ci] > page) { next = chapterStarts[ci]; break; }
-      var rest = next - page - 1;
+      for (var ci = 0; ci < chapterStarts.length; ci++) if (chapterStarts[ci] > last) { next = chapterStarts[ci]; break; }
+      var rest = 0;
+      for (var q = last + 1; q < next; q++) if (!blankPages.has(q)) rest++; // 見開きの空白のページは数えない
       left = rest > 0 ? '章の残り ' + rest + 'ページ' : '章の最後のページ';
     }
     if (foot.textContent !== left) foot.textContent = left;
     foot.style.display = left ? 'block' : 'none';
-    $('gh-mark').style.display = marks.has(page) ? 'block' : 'none';
+    $('gh-mark').classList.toggle('gh-on', marks.has(page) || (spread && marks.has(page + 1)));
   }
 
   /**
@@ -815,10 +897,78 @@
     }
   }
 
+  /**
+   * 見開きにするか。横向きで、1ページが 500px 以上取れる広い画面（タブレットの横向きなど）だけ。
+   * 縦書きは段組みの折り返し（column-wrap）が使える WebView だけ（使えなければ1ページのまま）
+   */
+  function useSpread() {
+    if (S.spread === false || W <= H || W / 2 < 500) return false;
+    if (vertical && !(window.CSS && CSS.supports && CSS.supports('column-wrap', 'wrap'))) return false;
+    return true;
+  }
+
+  /**
+   * 章の始まりを見開きの最初のページ（偶数のページ）にそろえる。奇数のページから始まる章の前に、空白のページを1つ入れる。
+   * 空白のページを入れると、そのあとのページはちょうど1つずつずれるので、1回測るだけで全部の章を決められる
+   */
+  function alignChapters() {
+    var secs = document.querySelectorAll('#gh-root > section.gh-sec'), add = [], shift = 0;
+    for (var k = 1; k < secs.length; k++) {
+      var st = secStarts[+secs[k].getAttribute('data-spine')];
+      if (st == null) continue;
+      if ((st + shift) % 2 === 1) { add.push(secs[k]); shift++; }
+    }
+    add.forEach(function (sec) {
+      var b = document.createElement('div');
+      b.className = 'gh-blank';
+      sec.parentNode.insertBefore(b, sec);
+    });
+    return add.length > 0;
+  }
+
+  // 空白のページが何ページ目か。総ページ数を数え直したあとに測る（前の総ページ数のままだと、最後のほうのページが切り詰められる）
+  function measureBlanks() {
+    blankPages = new Set();
+    document.querySelectorAll('#gh-root > div.gh-blank').forEach(function (b) {
+      var rs = b.getClientRects();
+      blankPages.add(pageOfEdge(rs.length ? rs[0] : b.getBoundingClientRect()));
+    });
+  }
+
+  // 今のページ（見開きでは2ページ）に見えているか
+  function onScreen(p) { return p === page || (spread && p === page + 1); }
+
+  function updateMarkPages() {
+    markPages = markLocs.map(pageOfLocation);
+    marks = new Set(markPages);
+  }
+
+  /** 向きを変えて組み直しているあいだ、前の組み方のままの本文を見せないよう、紙の色で覆う */
+  function cover(on) {
+    var c = $('gh-cover');
+    if (!on) { if (c) c.remove(); return; }
+    if (c) return;
+    c = document.createElement('div');
+    c.id = 'gh-cover';
+    c.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:30;margin:0;background:' + S.bg + ';';
+    document.body.appendChild(c);
+  }
+
   async function layout(loc) {
     var seq = ++layoutSeq;
+    // 画面の大きさ（向き）が変わったら、見えていたしおりを覚えておき、組み直したあとの画面にも入れる
+    if (ready && W && total && (window.innerWidth !== W || window.innerHeight !== H)) {
+      // （もう大きさが変わっていて今は測れないので、前に調べたページで見る）
+      if (!keepLocs) keepLocs = markLocs.filter(function (l, i) { return onScreen(markPages[i]); });
+      cover(true);
+    }
     W = window.innerWidth;
     H = window.innerHeight;
+    spread = useSpread();
+    PW = spread ? Math.floor(W / 2) : W;
+    // 前の組み立てで入れた空白のページは、いったん外す（ページの割り方が変わるため）
+    document.querySelectorAll('#gh-root > div.gh-blank').forEach(function (b) { b.remove(); });
+    blankPages = new Set();
     applyCss();
     await waitResources();
     mark('resources');
@@ -833,14 +983,26 @@
     total = 1e9;
     computeTotal();
     computeSecStarts();
+    if (spread && alignChapters()) {
+      computeTotal();
+      computeSecStarts();
+      measureBlanks();
+    }
     computeImagePages();
     mark('paginate');
+    updateMarkPages();
     goTo(pageOfLocation(loc), false);
+    if (keepLocs && keepLocs.length && !keepLocs.some(function (l) { return onScreen(pageOfLocation(l)); })) {
+      loc = keepLocs[0];
+      goTo(pageOfLocation(loc), false);
+    }
+    keepLocs = null;
+    cover(false);
     mark('locate');
     curLoc = loc || locationOfPage(page);
     document.documentElement.classList.add('gh-ready');
     // 先に本文を出し、目次の各項目のページはあとから調べて送る（目次を待たずに読み始められるように）
-    post('layout', { total: total, page: page, loc: curLoc });
+    post('layout', { total: total, page: page, loc: curLoc, spread: spread });
     var toc = await tocPages();
     mark('toc');
     if (seq !== layoutSeq) return;
@@ -1159,7 +1321,10 @@
   window.addEventListener('resize', function () {
     if (!ready || (window.innerWidth === W && window.innerHeight === H)) return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { layout(curLoc); }, 150);
+    cover(true);
+    resizeTimer = setTimeout(function () {
+      layout(curLoc).catch(function (e) { cover(false); post('log', { msg: 'resize: ' + e }); });
+    }, 150);
   });
 
   // ---------------------------------------------------------------- アプリから呼ぶ関数
@@ -1215,8 +1380,10 @@
       return { loc: loc, text: textFrom(loc, 80) };
     },
     pagesOf: function (locs) { return locs.map(function (l) { return pageOfLocation(l); }); },
-    setMarks: function (pages) {
-      marks = new Set(pages);
+    // しおりの位置を渡す。印を出すページは、ここで調べる
+    setMarks: function (locs) {
+      markLocs = locs || [];
+      updateMarkPages();
       if (ready) updateChrome();
       return true;
     }

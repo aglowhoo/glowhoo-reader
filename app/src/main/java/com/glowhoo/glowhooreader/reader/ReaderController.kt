@@ -83,6 +83,14 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
     var error by mutableStateOf<String?>(null)
     var page by mutableIntStateOf(0)
     var total by mutableIntStateOf(0)
+    /** 見開き（横向きの広い画面）で出しているか。見開きでは page は見開きの最初のページで、2ページずつ送る */
+    var spread by mutableStateOf(false)
+    /** 1回のページ送りで進むページ数 */
+    val step: Int get() = if (spread) 2 else 1
+    /** 画面に見えている最後のページ（見開きでは2ページ目。本の終わりのあとなら1ページ目） */
+    val lastVisible: Int get() = if (spread) minOf(page + 1, total - 1).coerceAtLeast(page) else page
+    /** そのページが今の画面に見えているか */
+    fun onScreen(p: Int): Boolean = p in page..lastVisible
     var toc by mutableStateOf<List<TocEntry>>(emptyList())
     var bookmarkPages by mutableStateOf<Map<String, Int>>(emptyMap())
     var menuVisible by mutableStateOf(false)
@@ -164,7 +172,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
                 if (loading) return null
                 // 縦書き：指を右へ動かすと次のページ。横書き：指を左へ動かすと次のページ
                 val forward = if (vertical) fingerDir > 0 else fingerDir < 0
-                val target = page + if (forward) 1 else -1
+                val target = page + if (forward) step else -step
                 if (target !in 0 until total) return null
                 // メニュー（上下のバー）を出しているときは、メニューを閉じてからめくる（バーが消えるのを待って写しを撮る）
                 if (menuVisible) closeMenu()
@@ -251,6 +259,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
                 logTime("layout")
                 total = o.optInt("total", 1)
                 page = o.optInt("page", 0)
+                spread = o.optBoolean("spread", false)
                 loading = false
                 if (!resumeShotDone) finishResumeShot()
                 saveAfterLayout(o.optJSONObject("loc"))
@@ -265,6 +274,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
             "page" -> {
                 total = o.optInt("total", total)
                 page = o.optInt("page", page)
+                spread = o.optBoolean("spread", spread)
                 savePosition(o.optJSONObject("loc"), keep = adopt?.takeIf { it.first == page }?.second)
                 adopt = null
                 scheduleShot()
@@ -317,7 +327,8 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
     private fun savePosition(loc: JSONObject?, keep: Location? = null) {
         if (loc == null) return
         val location = keep ?: Location(loc.optInt("spine", 0), loc.optInt("offset", -1))
-        val progress = if (total > 0) (page + 1f) / total else 0f
+        // 見開きでは、見えている最後のページまで読んだとする（最後の見開きで読了になるように）
+        val progress = if (total > 0) (lastVisible + 1f) / total else 0f
         val now = System.currentTimeMillis()
         lastLoc = loc
         savedLoc = location
@@ -443,7 +454,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
             closeNote()
             return
         }
-        val target = page + d
+        val target = page + d * step
         if (target !in 0 until total) return
         pageView.turn("gh.goTo($target)", if (vertical) d else -d, activity.window)
     }
@@ -477,12 +488,12 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
 
     // ---- しおり ----
 
-    fun isPageMarked(bookmarks: List<Bookmark>): Boolean = bookmarks.any { bookmarkPages[it.id] == page }
+    fun isPageMarked(bookmarks: List<Bookmark>): Boolean = bookmarks.any { b -> bookmarkPages[b.id]?.let { onScreen(it) } == true }
 
     fun toggleBookmark() {
         val book = Library.book(bookId) ?: return
         if (loading) return
-        val here = book.bookmarks.filter { bookmarkPages[it.id] == page }.map { it.id }.toSet()
+        val here = book.bookmarks.filter { b -> bookmarkPages[b.id]?.let { onScreen(it) } == true }.map { it.id }.toSet()
         if (here.isNotEmpty()) {
             Library.updateBook(bookId) { b -> b.copy(bookmarks = b.bookmarks.filter { it.id !in here }) }
             return
@@ -517,7 +528,7 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
             val a = runCatching { JSONArray(res) }.getOrNull() ?: return@js
             val m = book.bookmarks.mapIndexed { i, b -> b.id to a.optInt(i, -1) }.toMap()
             bookmarkPages = m
-            pageView.js("gh.setMarks(${JSONArray(m.values.filter { it >= 0 }.distinct())})")
+            pageView.js("gh.setMarks($locs)")
         }
     }
 
@@ -816,5 +827,6 @@ fun readerSettingsJson(s: ReaderSettings, vertical: Boolean, topInset: Float): S
         put("fg", cssColor(theme.fg))
         put("showHeader", s.showHeader)
         put("showChapterLeft", s.showChapterLeft)
+        put("spread", s.spread)
     }.toString()
 }

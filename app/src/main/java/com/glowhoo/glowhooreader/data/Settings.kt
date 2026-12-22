@@ -37,6 +37,8 @@ data class ReaderSettings(
     val showHeader: Boolean = true,
     /** 本文の左下に「章の残り 8ページ」を出す（機能の候補 19。はじめはオフ） */
     val showChapterLeft: Boolean = false,
+    /** 横向きの広い画面（タブレットの横向きなど）では、2ページを並べた見開きで読む（機能の候補 22。はじめはオン） */
+    val spread: Boolean = true,
     val alwaysShowStatusBar: Boolean = false,
     /** 縦書きの本で、画面の左・中央・右をタップしたときの動き（TapAction の id を「,」でつなぐ） */
     val tapVertical: String = "next,menu,prev",
@@ -165,6 +167,7 @@ object SettingsStore {
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
             showHeader = prefs.getBoolean("showHeader", d.showHeader),
             showChapterLeft = prefs.getBoolean("showChapterLeft", d.showChapterLeft),
+            spread = prefs.getBoolean("spread", d.spread),
             alwaysShowStatusBar = prefs.getBoolean("alwaysShowStatusBar", d.alwaysShowStatusBar),
             tapVertical = prefs.getString("tapVertical", d.tapVertical) ?: d.tapVertical,
             tapHorizontal = prefs.getString("tapHorizontal", d.tapHorizontal) ?: d.tapHorizontal,
@@ -192,6 +195,7 @@ object SettingsStore {
             .putBoolean("keepScreenOn", s.keepScreenOn)
             .putBoolean("showHeader", s.showHeader)
             .putBoolean("showChapterLeft", s.showChapterLeft)
+            .putBoolean("spread", s.spread)
             .putBoolean("alwaysShowStatusBar", s.alwaysShowStatusBar)
             .putString("tapVertical", s.tapVertical)
             .putString("tapHorizontal", s.tapHorizontal)
