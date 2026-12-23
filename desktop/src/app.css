@@ -1,0 +1,109 @@
+/* 色と部品は ../../DESIGN.md に合わせる */
+:root {
+  --night: #1b2438;
+  --deep: #141b2b;
+  --lamp: #f0b54a;
+  --on-lamp: #412402;
+  --paper: #ede6d6;
+  --muted: #a69f92;
+  --hair: #2c3650;
+  --line: #4a5470;
+  --detail: #1f2940;
+  --grid: #1a2236;
+  --danger: #ff8a7a;
+  --ribbon: #d64541;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body,
+#app {
+  height: 100%;
+}
+body {
+  background: var(--deep);
+  color: var(--paper);
+  font: 14px/1.5 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  font-feature-settings: 'palt', 'tnum';
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+button {
+  font: inherit;
+  font-feature-settings: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: scale 0.16s var(--out);
+}
+button:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: 0.1s;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+.grain {
+  background-image: var(--grain);
+}
+.cut {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+}
+.icon:hover:not(:disabled) {
+  background-color: rgb(237 230 214 / 0.07);
+}
+.go,
+.ghost {
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 22px;
+  text-align: center;
+  white-space: nowrap;
+}
+.go {
+  background: var(--lamp);
+  color: var(--on-lamp);
+  font-weight: 600;
+}
+.go:disabled {
+  background: var(--hair);
+  color: var(--muted);
+  opacity: 1;
+}
+.ghost {
+  border: 1px solid var(--line);
+  padding: 0 18px;
+}
+.thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01s !important;
+  }
+}

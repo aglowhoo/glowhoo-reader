@@ -1370,6 +1370,7 @@
     },
     selection: function () { return selectionInfo(); },
     clearSelection: function () { var sel = window.getSelection(); if (sel) sel.removeAllRanges(); return true; },
+    markAt: function (x, y) { return markAtPoint(x, y); },
     setTextMarks: function (list) { textMarks = list || []; paintHighlights(); return true; },
     search: function (q) { return searchBook(q, 500); },
     setSearch: function (hits, cur) { searchHits = hits || []; searchCur = cur; paintHighlights(); return true; },

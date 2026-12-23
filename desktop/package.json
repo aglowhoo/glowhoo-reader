@@ -1,0 +1,21 @@
+{
+  "name": "glowhoo-reader-desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "msi": "node tools/msi.mjs",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4",
+    "@tauri-apps/api": "2.13",
+    "@tauri-apps/cli": "2.13.1",
+    "svelte": "5.63",
+    "svelte-check": "4.8",
+    "typescript": "7.1",
+    "vite": "8.4"
+  }
+}

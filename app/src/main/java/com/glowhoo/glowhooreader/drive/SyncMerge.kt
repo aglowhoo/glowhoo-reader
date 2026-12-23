@@ -28,8 +28,7 @@ internal object SyncMerge {
 
         val remoteBooks = r.books.associateBy { it.id }
         // 初めてつないだ端末では、手元の本棚のほうが新しくても、ドライブの本棚を消さずに後ろへ足す
-        val join = firstTime && local.books.none { it.id in remoteBooks } &&
-            local.shelves.none { l -> r.shelves.any { it.id == l.id } }
+        val join = firstTime && local.shelves.none { l -> r.shelves.any { it.id == l.id } }
         val useRemote = !join && r.layoutUpdatedAt > local.layoutUpdatedAt
         val shelves = if (join) r.shelves + local.shelves else if (useRemote) r.shelves else local.shelves
         val layoutAt = maxOf(r.layoutUpdatedAt, local.layoutUpdatedAt)
@@ -46,7 +45,7 @@ internal object SyncMerge {
             when {
                 !l.isDrive -> l
                 // 構成が同じ時刻なら、後から加え直したほうの置き場所にする
-                rb != null -> mergeBook(l, rb, useRemote || (sameLayout && rb.addedAt > l.addedAt), hidden, tomb)
+                rb != null -> mergeBook(l, rb, join || useRemote || (sameLayout && rb.addedAt > l.addedAt), hidden, tomb)
                 useRemote -> l.toInbox()
                 else -> l
             }

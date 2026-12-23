@@ -157,6 +157,40 @@
       ]
     },
     {
+      "name": "初めてつなぐ端末の本棚のほうが古くても、中の本は元の段に残る",
+      "prelude": "pair",
+      "steps": [
+        ["n", "shelf", "古い棚"],
+        ["n", "row", "古い棚", "段", "own"],
+        ["n", "add", ["q"]],
+        ["n", "move", ["q"], "own"],
+        ["p", "place", "a", "r", null],
+        ["p", "sync"],
+        ["n", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "n"],
+        ["expect", "shelves", "p", ["棚A", "古い棚"]],
+        ["expect", "row", "p", "own", ["q"]],
+        ["expect", "row", "n", "r", ["b", "c", "a"]]
+      ]
+    },
+    {
+      "name": "初めてつなぐ端末で先にドライブの本を並べていても、ドライブの本棚と置き場所は変わらない",
+      "prelude": "pair",
+      "steps": [
+        ["n", "shelf", "新しい棚"],
+        ["n", "row", "新しい棚", "段", "own"],
+        ["n", "add", ["a", "q"]],
+        ["n", "move", ["a", "q"], "own"],
+        ["n", "sync"],
+        ["p", "sync"],
+        ["expect", "same", "p", "n"],
+        ["expect", "shelves", "p", ["棚A", "新しい棚"]],
+        ["expect", "row", "p", "r", ["a", "b", "c"]],
+        ["expect", "row", "p", "own", ["q"]]
+      ]
+    },
+    {
       "name": "端末から取り込んだ本は、動かしてもほかの端末に影響せず、段がなくなれば未分類へ",
       "prelude": "pair",
       "steps": [
