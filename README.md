@@ -2,6 +2,14 @@
 
 縦書きの本を読むための EPUB リーダーです。スマホ・タブレット版（Android 13 以上）とパソコン版（Windows 11）があります。
 
+## 画面
+
+<p>
+  <img src="screenshots/shelf.png" alt="本棚の画面" width="240">
+  <img src="screenshots/read.png" alt="縦書きの読書画面" width="240">
+  <img src="screenshots/theme.png" alt="紙の色を選ぶ画面" width="240">
+</p>
+
 ## できること
 
 - リフロー型の EPUB を、縦書き・横書きのどちらでも読む
