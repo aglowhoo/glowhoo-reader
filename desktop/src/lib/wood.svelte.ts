@@ -15,12 +15,12 @@ export function wood(what: 'wall' | 'chip' | 'plank', i: number) {
   return made.get(key) ?? 'none'
 }
 
-/** 夜の面に敷く紙の目 */
-export function grain() {
+/** 面に敷く紙の目。ダークは白、ライトは茶の点 */
+export function grain(light: boolean) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 96, height: 96 })
   const cx = canvas.getContext('2d')!
   const image = cx.createImageData(96, 96)
-  for (let i = 0; i < image.data.length; i += 4) image.data.set([255, 255, 255, Math.random() * Math.random() * 22], i)
+  for (let i = 0; i < image.data.length; i += 4) image.data.set(light ? [58, 46, 32, Math.random() * Math.random() * 14] : [255, 255, 255, Math.random() * Math.random() * 22], i)
   cx.putImageData(image, 0, 0)
   return `url(${canvas.toDataURL()})`
 }

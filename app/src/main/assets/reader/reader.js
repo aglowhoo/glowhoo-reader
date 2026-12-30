@@ -285,7 +285,35 @@
 
   // ---------------------------------------------------------------- 表示設定
 
+  // 明るいテーマは、本文を白地に黒の字で組み、手前に色のフィルターを重ねて紙と字の色にする。
+  // 絵の白い地も紙の色になじみ、テーマを変えてもフィルターの色が変わるだけで済む。
+  // 暗いテーマ（反転）は、絵がネガにならないようにフィルターを使わず、紙と字の色で直接組む
+  function paperInk() {
+    var rgb = rgbOf(S.bg);
+    var dark = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 128;
+    return dark ? { bg: S.bg, fg: S.fg, dark: true } : { bg: '#ffffff', fg: '#000000', dark: false };
+  }
+
+  function rgbOf(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+
+  /** 白→紙の色、黒→字の色にする2枚。(紙−字)÷(1−字) を掛けてから、字の色をスクリーンで足す */
+  function tint(dark) {
+    var bg = rgbOf(S.bg), fg = rgbOf(S.fg);
+    var mul = bg.map(function (v, i) { return Math.round(255 * Math.max(0, v - fg[i]) / (255 - fg[i])); });
+    [['gh-tint-mul', 'multiply', mul], ['gh-tint-add', 'screen', fg]].forEach(function (t) {
+      var el = $(t[0]);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = t[0];
+        document.body.appendChild(el);
+      }
+      el.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;margin:0;pointer-events:none;' +
+        'mix-blend-mode:' + t[1] + ';background:rgb(' + t[2].join(',') + ');' + (dark ? 'display:none;' : '');
+    });
+  }
+
   function applyCss() {
+    var base = paperInk();
     var mt = S.mt, mb = S.mb, ms = S.ms;
     var cw = Math.max(50, PW - 2 * ms), ch = Math.max(50, H - mt - mb);
     var wm = vertical ? 'vertical-rl' : 'horizontal-tb';
@@ -296,7 +324,7 @@
     var css = '' +
       '@font-face{font-family:"gh-main";src:url("' + S.fontUrl + '");font-display:block;}\n' +
       'html{writing-mode:' + wm + ' !important;-webkit-writing-mode:' + wm + ' !important;font-size:' + fs + 'px !important;' +
-      'background:' + S.bg + ' !important;color:' + S.fg + ' !important;overflow:hidden !important;margin:0 !important;padding:0 !important;' +
+      'background:' + base.bg + ' !important;color:' + base.fg + ' !important;overflow:hidden !important;margin:0 !important;padding:0 !important;' +
       'width:' + W + 'px !important;height:' + H + 'px !important;max-width:none !important;max-height:none !important;' +
       '-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}\n' +
       'body{margin:0 !important;padding:0 !important;border:0 !important;background:transparent !important;color:inherit !important;' +
@@ -361,7 +389,7 @@
       // 見開きでは、左のページは左上に「ページ番号 ｜ 書名」、右のページは右上にページ番号だけを出す
       // （#gh-header は見開きの最初のページ、#gh-header2 は次のページ）
       '.gh-hd{position:fixed;top:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
-      'font:12px/1.4 sans-serif;color:' + S.fg + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
+      'font:12px/1.4 sans-serif;color:' + base.fg + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
       'z-index:10;pointer-events:none;}\n' +
       // 本の CSS（body の text-align:center など）が見出しに効いて位置がずれないよう、文字の並びを固定する
       '.gh-hd,.gh-hd *{text-align:left !important;text-indent:0 !important;letter-spacing:normal !important;' +
@@ -380,7 +408,7 @@
       })() : '') +
       // 左下の「章の残り 8ページ」。上の書名と同じ小さな文字で、下の余白の中に、上の書名と同じだけ端から離して置く
       '#gh-foot{position:fixed;bottom:' + (S.insetTop + 3) + 'px;left:8px;right:44px;writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;' +
-      'font:12px/1.4 sans-serif;color:' + S.fg + ';opacity:.55;white-space:nowrap;overflow:hidden;text-align:left !important;text-indent:0 !important;' +
+      'font:12px/1.4 sans-serif;color:' + base.fg + ';opacity:.55;white-space:nowrap;overflow:hidden;text-align:left !important;text-indent:0 !important;' +
       'letter-spacing:normal !important;margin:0 !important;padding:0 !important;z-index:10;pointer-events:none;display:none;}\n' +
       // しおりの印。見開きでは右上のページ番号にかからないよう、その左に出す
       '#gh-mark{position:fixed;top:' + S.insetTop + 'px;right:' + (spread ? 44 : 20) + 'px;box-sizing:content-box;width:0;height:20px;z-index:10;pointer-events:none;' +
@@ -390,7 +418,7 @@
       '#gh-mark.gh-on{border-left-color:#d64541;border-right-color:#d64541;}\n' +
       // 注の欄。本文と同じ紙の色と文字で下から出す。縦書きの本でも横書きで組む（下から出す横長の欄に収まりやすいため）
       '#gh-note{position:fixed;left:0;right:0;bottom:0;z-index:20;box-sizing:border-box;display:flex;flex-direction:column;max-height:46%;' +
-      'padding:18px 20px 0;background:' + S.bg + ';color:' + S.fg + ';box-shadow:0 -6px 20px rgba(0,0,0,.14);' +
+      'padding:18px 20px 0;background:' + base.bg + ';color:' + base.fg + ';box-shadow:0 -6px 20px rgba(0,0,0,.14);' +
       'writing-mode:horizontal-tb !important;-webkit-writing-mode:horizontal-tb !important;text-align:left;font-size:.92rem;line-height:1.75;' +
       '-webkit-user-select:none;user-select:none;transform:translateY(100%);transition:transform 220ms cubic-bezier(.23,1,.32,1);}\n' +
       '#gh-note.gh-open{transform:none;}\n' +
@@ -407,7 +435,14 @@
       '#gh-note .gh-note-go{align-self:flex-end;padding:10px 2px 20px 16px;font:13px/1.4 sans-serif;opacity:.6;}\n';
     // 中身が同じなら書き換えない（書き換えるだけで組み立て直しになる）
     if ($('gh-override').textContent !== css) $('gh-override').textContent = css;
-    inkFilter(S.fg);
+    inkFilter(base.fg);
+    tint(base.dark);
+  }
+
+  /** 紙と字の色だけが違う設定か。そうなら組み直さなくてよい */
+  function onlyColors(a, b) {
+    var rest = function (s) { return JSON.stringify(Object.assign({}, s, { bg: 0, fg: 0 })); };
+    return rest(a) === rest(b);
   }
 
   function stylesheetsLoaded() {
@@ -950,7 +985,7 @@
     if (c) return;
     c = document.createElement('div');
     c.id = 'gh-cover';
-    c.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:30;margin:0;background:' + S.bg + ';';
+    c.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:30;margin:0;background:' + paperInk().bg + ';';
     document.body.appendChild(c);
   }
 
@@ -1350,9 +1385,11 @@
     },
     update: function (s) {
       var apply = function () {
+        var keep = ready && onlyColors(S, s);
         S = s;
         vertical = !!s.vertical;
-        if (ready) layout(curLoc);
+        if (keep) applyCss();
+        else if (ready) layout(curLoc);
       };
       // フォントを変えたときは、新しいフォントを読み込み終えてから組み直す。
       // 先に組み直すと、仮のフォントで1回、届いてからもう1回と、2回組み立てることになる

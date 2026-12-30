@@ -30,7 +30,10 @@
   const grey = $derived(picked.filter((b) => b.isDrive && !b.downloaded && !(b.id in drive.downloads)))
   const downloaded = $derived(picked.filter((b) => b.isDrive && b.downloaded))
 
-  document.documentElement.style.setProperty('--grain', grain())
+  $effect(() => {
+    document.documentElement.dataset.theme = prefs.light ? 'light' : 'dark'
+    document.documentElement.style.setProperty('--grain', grain(prefs.light))
+  })
 
   async function start() {
     await prefs.load()
@@ -253,7 +256,7 @@
     border-radius: 20px;
     background-color: var(--night);
     box-shadow:
-      0 0 0 1px rgb(237 230 214 / 0.08),
+      0 0 0 1px rgb(var(--tint) / 0.08),
       0 6px 24px rgb(0 0 0 / 0.5);
   }
   .tools button {
@@ -266,7 +269,7 @@
     font-size: 11px;
   }
   .tools button:hover {
-    background-color: rgb(237 230 214 / 0.06);
+    background-color: rgb(var(--tint) / 0.06);
   }
   .danger {
     color: var(--danger);
@@ -292,7 +295,7 @@
   }
   .notice button {
     margin-left: 18px;
-    color: #8a5a00;
+    color: var(--notice-action);
     font-weight: 600;
   }
   .shade {
@@ -311,7 +314,7 @@
     border-radius: 10px;
     background-color: var(--night);
     box-shadow:
-      0 0 0 1px rgb(237 230 214 / 0.1),
+      0 0 0 1px rgb(var(--tint) / 0.1),
       0 10px 30px rgb(0 0 0 / 0.5);
   }
   .menu p {
@@ -323,7 +326,7 @@
     flex: none;
     margin-left: auto;
     font-size: 12px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .menu button {
     display: flex;
@@ -335,7 +338,7 @@
   }
   .menu button:hover:not(:disabled),
   .menu button:focus-visible {
-    background: rgb(237 230 214 / 0.08);
+    background: rgb(var(--tint) / 0.08);
     outline: 0;
   }
   .line {
@@ -379,6 +382,7 @@
     display: grid;
     place-items: center;
     background: rgb(20 27 43 / 0.82);
+    color: var(--on-wood);
   }
   .drop div {
     padding: 46px 70px;
@@ -393,6 +397,6 @@
     margin-top: 6px;
     font-size: 13px;
     font-weight: 400;
-    color: var(--muted);
+    color: #a69f92;
   }
 </style>

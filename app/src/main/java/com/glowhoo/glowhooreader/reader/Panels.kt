@@ -95,17 +95,20 @@ import com.glowhoo.glowhooreader.ui.PaperMuted
 import com.glowhoo.glowhooreader.ui.GhIcons
 import com.glowhoo.glowhooreader.ui.MutedText
 import com.glowhoo.glowhooreader.ui.PanelBg
+import com.glowhoo.glowhooreader.ui.OnPrimary
+import com.glowhoo.glowhooreader.ui.Outline
+import com.glowhoo.glowhooreader.ui.ghColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SIZES3 = listOf("小", "標準", "大")
-private val LineColor = Color(0xFF4A5470)
+private val LineColor get() = Outline
 private const val FONT_SAMPLE = "夜更けに、本をひらく。"
 
-private val PanelShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+private val PanelShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 private val PanelShadow = Color(0x1F000000)
-private val PanelEdge = Paper.copy(alpha = 0.10f)
+private val PanelEdge get() = Paper.copy(alpha = 0.10f)
 
 @Composable
 internal fun PanelBox(spacing: Dp = 12.dp, modifier: Modifier = Modifier, bg: Color = PanelBg, content: @Composable ColumnScope.() -> Unit) {
@@ -138,7 +141,7 @@ internal fun PanelBox(spacing: Dp = 12.dp, modifier: Modifier = Modifier, bg: Co
 @Composable
 private fun SettingRow(label: String, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = PaperMuted, fontSize = 13.sp, modifier = Modifier.width(76.dp))
+        Text(label, color = PaperMuted, fontSize = 14.sp, modifier = Modifier.width(76.dp))
         Row(
             Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -198,7 +201,7 @@ private fun RowScope.Segmented(options: List<String>, selected: Int, height: Dp 
     ChoiceGroup(options.size, selected) {
         options.forEachIndexed { i, s ->
             Choice(i == selected, s, height, { onSelect(i) }) { color ->
-                Text(s, color = if (i == selected) color else Paper, fontSize = 15.sp)
+                Text(s, color = if (i == selected) color else Paper, fontSize = 16.sp)
             }
         }
     }
@@ -300,7 +303,7 @@ fun TextPanel(s: ReaderSettings, book: Book, vertical: Boolean) {
                 Modifier.weight(1f).height(44.dp).pressClickable { Look.change(book.id, LookKey.FONT_SCALE) { it.copy(fontScale = 100) } }
                     .semantics { contentDescription = "文字の大きさ ${s.fontScale}%。押すと標準に戻す" },
                 contentAlignment = Alignment.Center,
-            ) { Text("${s.fontScale}%", color = Paper, fontSize = 15.sp) }
+            ) { Text("${s.fontScale}%", color = Paper, fontSize = 16.sp) }
             Box(
                 Modifier.weight(1f).height(44.dp).pressClickable { step(10) }.semantics { contentDescription = "文字を大きく" },
                 contentAlignment = Alignment.Center,
@@ -339,12 +342,12 @@ private fun OwnLookRow(s: ReaderSettings, book: Book, keys: List<LookKey>) {
     if (!common.hasOwnLook(book.look, keys)) return
     HorizontalDivider(color = Hairline)
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("この本だけの設定です", color = PaperMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("この本だけの設定です", color = PaperMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Box(Modifier.heightIn(min = 44.dp).pressClickable { Look.resetToCommon(book.id, keys) }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text("共通に戻す", color = Paper, fontSize = 13.sp)
+            Text("共通に戻す", color = Paper, fontSize = 14.sp)
         }
         Box(Modifier.heightIn(min = 44.dp).pressClickable { Look.makeCommon(book.id, keys) }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text("共通にする", color = Paper, fontSize = 13.sp)
+            Text("共通にする", color = Paper, fontSize = 14.sp)
         }
     }
 }
@@ -381,7 +384,7 @@ private fun FontDialog(currentId: String, bookId: String, onDismiss: () -> Unit)
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(FONT_SAMPLE, fontFamily = rememberFontFamily(f), fontSize = 18.sp, color = Paper, maxLines = 1)
-                            Text(f.label, fontSize = 13.sp, color = if (sel) Lamp else PaperMuted)
+                            Text(f.label, fontSize = 14.sp, color = if (sel) Lamp else PaperMuted)
                             Text(f.note, fontSize = 11.sp, color = PaperMuted)
                         }
                         if (f.custom) {
@@ -486,7 +489,7 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
         Checkbox(
             checked = checked,
             onCheckedChange = onChange,
-            colors = CheckboxDefaults.colors(checkedColor = Accent, checkmarkColor = OnLamp, uncheckedColor = MutedText),
+            colors = CheckboxDefaults.colors(checkedColor = Accent, checkmarkColor = OnPrimary, uncheckedColor = MutedText),
         )
     }
 }
@@ -557,7 +560,7 @@ private fun SmallLink(label: String, onClick: () -> Unit) {
     Text(
         label,
         color = Accent,
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
     )
 }
@@ -566,14 +569,14 @@ private fun SmallLink(label: String, onClick: () -> Unit) {
 @Composable
 private fun TapZoneEditor(vertical: Boolean, s: ReaderSettings) {
     val zones = s.tapZones(vertical)
-    Row(Modifier.fillMaxWidth().height(50.dp).border(1.dp, LineColor, RoundedCornerShape(6.dp))) {
+    Row(Modifier.fillMaxWidth().height(50.dp).border(1.dp, LineColor, RoundedCornerShape(8.dp))) {
         val weights = listOf(3f, 4f, 3f)
         zones.forEachIndexed { i, a ->
             Box(
                 Modifier
                     .weight(weights[i])
                     .fillMaxHeight()
-                    .background(if (a == TapAction.MENU) Color(0x33FFFFFF) else Color.Transparent)
+                    .background(if (a == TapAction.MENU) ghColors.menuZone else Color.Transparent)
                     .clickable {
                         val order = TapAction.entries
                         val nextAction = order[(order.indexOf(a) + 1) % order.size]
@@ -581,7 +584,7 @@ private fun TapZoneEditor(vertical: Boolean, s: ReaderSettings) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(a.label, color = if (a == TapAction.NONE) MutedText else Paper, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(a.label, color = if (a == TapAction.NONE) MutedText else Paper, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             if (i < 2) Box(Modifier.width(1.dp).fillMaxHeight().background(LineColor))
         }
@@ -595,7 +598,7 @@ private fun DirTab(label: String, selected: Boolean, modifier: Modifier, onClick
             label,
             color = if (selected) Paper else MutedText,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         )

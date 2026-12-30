@@ -89,6 +89,11 @@ class PageView(context: Context, private val server: BookServer, bridge: ReaderB
     private var downTime = 0L
     private var refused = false
     private var dragging = false
+    /** 今の指の動きでは、ページをめくらないようにする（長押しを使ったあと） */
+    fun ignoreSwipe() {
+        refused = true
+    }
+
     /** フェードで払っている最中。離すまで何も動かさない */
     private var fadeSwipe = false
     private var dragReady = false

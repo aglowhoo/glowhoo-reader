@@ -42,6 +42,24 @@
     }
   }
 
+  /** アプリの色の選択肢（保存する値と、画面の名前） */
+  const APP_THEMES = [
+    { id: 'light', label: 'ライト' },
+    { id: 'dark', label: 'ダーク' },
+    { id: 'system', label: 'Windows に合わせる' },
+  ] as const
+  const appTheme = $derived(APP_THEMES.findIndex((t) => t.id === s.appTheme))
+
+  function chooseAppTheme() {
+    shelf.dialog = {
+      kind: 'choice',
+      title: 'アプリの色',
+      options: APP_THEMES.map((t) => t.label),
+      selected: appTheme,
+      ok: (i) => prefs.update({ appTheme: APP_THEMES[i].id }),
+    }
+  }
+
   /** 「12月3日 9:05」の形 */
   function timeText(at: number) {
     const d = new Date(at)
@@ -83,6 +101,9 @@
     <div class="page thin">
       <div class="column">
         {#if page === 'main'}
+          <h2>表示</h2>
+          {@render item('アプリの色', { value: APP_THEMES[appTheme].label, run: chooseAppTheme })}
+
           <h2>本棚</h2>
           {@render item('本をクリックしたとき', {
             sub: s.tapOpensBook ? '詳細は、読書画面の目次の ⓘ で見られます' : '',
@@ -239,7 +260,7 @@
     font-size: 15px;
   }
   button.item:hover:not(:disabled) {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .item span {
     flex: 1;

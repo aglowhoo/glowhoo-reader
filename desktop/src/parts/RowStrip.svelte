@@ -13,6 +13,8 @@
   /** これより多い段に「すべて ›」を出す（スマホ版と同じ） */
   const MANY = 6
   const PAD = 20
+  /** ▲がカードの角にかからない、端からの幅 */
+  const EDGE = PAD + 28
 
   let strip: HTMLElement
   let detail = $state<HTMLElement>()
@@ -37,17 +39,18 @@
     void books[0]?.id
     if (strip && strip.scrollLeft < 2) requestAnimationFrame(() => strip?.scrollTo({ left: 0 }))
   })
-  $effect(() => {
-    if (!open) return
-    const r = strip.querySelector(`[data-book="${open.id}"]`)?.getBoundingClientRect()
-    if (r) arrow = r.left + r.width / 2 - strip.getBoundingClientRect().left
-  })
+  // ▲は押した本の下に置く。段を横に送ったら付いていき、本が画面の外へ出たら端で止める
+  function point() {
+    const r = open && strip.querySelector(`[data-book="${open.id}"]`)?.getBoundingClientRect()
+    if (r) arrow = Math.max(EDGE, Math.min(r.left + r.width / 2 - strip.getBoundingClientRect().left, width - EDGE))
+  }
+  $effect(point)
 
   const page = (way: 1 | -1) => strip.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: 'smooth' })
-  /** 詳細を出している段を横に送り始めたら、詳細を閉じる */
+  // パソコン版は、スクロールしても詳細を閉じない（スマホ版は閉じる）
   function scrolled() {
     measure()
-    if (open && detail) shelf.selected = null
+    point()
   }
   const show = () => detail?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 </script>
@@ -112,6 +115,7 @@
     place-items: center;
     border-radius: 20px;
     background: rgb(20 27 43 / 0.86);
+    color: var(--on-wood);
     z-index: 1;
   }
   .page.back {
@@ -137,6 +141,7 @@
     height: 28px;
     padding: 0 12px 0 20px;
     font-size: 12px;
+    color: var(--on-wood);
     background: #7e4f2e;
     background-size: 100% 100%;
     border-top: 1px solid rgb(255 225 180 / 0.45);
@@ -147,7 +152,8 @@
   .tag {
     padding: 1px 8px;
     border-radius: 4px;
-    background: rgb(20 27 43 / 0.72);
+    background: var(--tag);
+    color: var(--paper);
     font-weight: 500;
   }
   .count {

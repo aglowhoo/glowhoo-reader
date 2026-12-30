@@ -56,6 +56,8 @@ data class ReaderSettings(
     val showFinished: Boolean = false,
     /** 起動したときに、最後に読んでいた本を開く */
     val startWithLastBook: Boolean = false,
+    /** アプリの色："dark" / "light" / "system"（端末に合わせる）。本文の色は読書テーマ（theme）で決める */
+    val appTheme: String = "dark",
 ) {
     fun remembersPerBook(key: LookKey): Boolean = key.id in perBook.split(',')
 
@@ -177,12 +179,14 @@ object SettingsStore {
             tapOpensBook = prefs.getBoolean("tapOpensBook", d.tapOpensBook),
             showFinished = prefs.getBoolean("showFinished", d.showFinished),
             startWithLastBook = prefs.getBoolean("startWithLastBook", d.startWithLastBook),
+            appTheme = prefs.getString("appTheme", d.appTheme) ?: d.appTheme,
         )
     }
 
     private fun write(s: ReaderSettings) {
         prefs.edit()
             .putString("fontId", s.fontId)
+            .putString("appTheme", s.appTheme)
             .putInt("fontScale", s.fontScale)
             .putInt("lineSpacing", s.lineSpacing)
             .putInt("marginV", s.marginV)

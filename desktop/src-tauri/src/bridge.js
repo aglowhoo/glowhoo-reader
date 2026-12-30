@@ -20,6 +20,10 @@
   style.textContent = '::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}';
   document.head.appendChild(style);
 
+  // 本文を別の層に描くと、文字のなめらかさが ClearType ではなく白黒の濃淡になる。
+  // ClearType は横方向しかなめらかにせず、縁に色がにじんで、拡大率 100% の画面では字がギザギザに見える
+  style.textContent += '#gh-root{will-change:transform}';
+
   /** p ページへ、中身を dir の向き（1：右へ、-1：左へ）に動かしてめくる。fade なら、動かさずに浮かび上がらせる */
   function turn(p, dir, fade) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { window.gh.goTo(p); return; }

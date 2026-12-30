@@ -31,6 +31,6 @@
     border-radius: 8px;
   }
   button:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
 </style>

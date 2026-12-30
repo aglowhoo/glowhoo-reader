@@ -8,7 +8,7 @@
   const color = $derived(colorOf(mark))
 </script>
 
-<span class={{ underline: mark.style === 'underline' }} style:--fill={color.fill} style:--line={paper ? color.line : color.fill}>{mark.text}</span>
+<span class={{ underline: mark.style === 'underline', paper }} style:--fill={color.fill} style:--ink={color.line}>{mark.text}</span>
 
 <style>
   span {
@@ -19,8 +19,12 @@
   .underline {
     background: none;
     color: inherit;
-    text-decoration: underline 2px var(--line);
+    text-decoration: underline 2px var(--fill);
     text-underline-offset: 4px;
     text-decoration-skip-ink: none;
+  }
+  .underline.paper,
+  :global(:root[data-theme='light']) .underline {
+    text-decoration-color: var(--ink);
   }
 </style>

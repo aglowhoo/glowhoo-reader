@@ -9,7 +9,7 @@
   const focus = (input: HTMLInputElement) => input.focus()
 </script>
 
-<header class="grain">
+<header class={['grain', { picking: shelf.picked.size }]}>
   {#if shelf.picked.size}
     <button class="icon" title="選ぶのをやめる" aria-label="選ぶのをやめる" onclick={() => (shelf.picked = new Set())}><Icon name="close" /></button>
     <h1>{shelf.picked.size}冊を選択</h1>
@@ -41,22 +41,26 @@
     align-items: center;
     gap: 2px;
     padding: 0 10px 0 8px;
-    background-color: rgb(27 36 56 / 0.55);
+    background-color: var(--bar);
     backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgb(237 230 214 / 0.08);
+    border-bottom: 1px solid rgb(var(--tint) / 0.08);
+  }
+  /* ライトで本を選んでいるときは不透明にする（暗い表紙が透けると「すべて選ぶ」が読めないため） */
+  :global(:root[data-theme='light']) header.picking {
+    background-color: var(--night);
   }
   header::before {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(circle 1500px at 15% 0, rgb(240 181 74 / 0.18), rgb(240 181 74 / 0.06) 40%, transparent);
+    background: radial-gradient(circle 1500px at 15% 0, rgb(240 181 74 / calc(0.18 * var(--glow))), rgb(240 181 74 / calc(0.06 * var(--glow))) 40%, transparent);
   }
   header > * {
     position: relative;
   }
   .syncing {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .syncing > :global(svg) {
     animation: turn 1.4s linear infinite;
@@ -84,7 +88,7 @@
   .all {
     min-height: 44px;
     padding: 0 12px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
     font-weight: 500;
   }
   input {

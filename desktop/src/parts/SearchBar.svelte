@@ -29,7 +29,7 @@
     margin-left: -220px;
     padding: 2px 8px;
     border-radius: 20px;
-    background-color: rgb(20 27 43 / 0.92);
+    background-color: var(--float);
     color: var(--paper);
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
   }

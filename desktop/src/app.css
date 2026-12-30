@@ -2,7 +2,9 @@
 :root {
   --night: #1b2438;
   --deep: #141b2b;
+  /* 灯り色。--lamp は塗りと木・表紙の上、--lamp-ink は面の上の文字・線・アイコン */
   --lamp: #f0b54a;
+  --lamp-ink: #f0b54a;
   --on-lamp: #412402;
   --paper: #ede6d6;
   --muted: #a69f92;
@@ -12,8 +14,48 @@
   --grid: #1a2236;
   --danger: #ff8a7a;
   --ribbon: #d64541;
+  /* 面に薄く重ねる色（rgb の3つの値） */
+  --tint: 237 230 214;
+  --weak: #cfc8b8;
+  --weak2: #ddd6c6;
+  --leader: #6b6658;
+  --disabled: #3a4460;
+  --menu-zone: rgb(237 230 214 / 0.2);
+  --bar: rgb(27 36 56 / 0.55);
+  --float: rgb(20 27 43 / 0.92);
+  --tag: rgb(20 27 43 / 0.72);
+  --notice-action: #8a5a00;
+  /* 灯りの濃さの倍率 */
+  --glow: 1;
+  /* 木の上に描くものは、どちらの色でも同じ */
+  --on-wood: #ede6d6;
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
+}
+/* ライト：紙の面に夜の色の文字。値はスマホ版と同じ（docs/light-mode.md） */
+:root[data-theme='light'] {
+  --night: #f5efe3;
+  --deep: #ede5d5;
+  --lamp-ink: #854f0b;
+  --paper: #1b2438;
+  --muted: #585e70;
+  --hair: #ddd3c0;
+  --line: #857d6d;
+  --detail: #fbf6ec;
+  --grid: #fffcf6;
+  --danger: #b3261e;
+  --tint: 27 36 56;
+  --weak: #333b50;
+  --weak2: #333b50;
+  --leader: #a39b8a;
+  --disabled: rgb(133 125 109 / 0.5);
+  --menu-zone: rgb(27 36 56 / 0.08);
+  --bar: rgb(245 239 227 / 0.7);
+  --float: rgb(245 239 227 / 0.92);
+  --tag: rgb(245 239 227 / 0.88);
+  --notice-action: #f0b54a;
+  --glow: 0.667;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -53,7 +95,7 @@ button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid var(--lamp);
+  outline: 2px solid var(--lamp-ink);
   outline-offset: 2px;
 }
 .grain {

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.glowhoo.glowhooreader.drive.DriveBox
 import com.glowhoo.glowhooreader.drive.DriveExport
 import com.glowhoo.glowhooreader.drive.DriveFile
+import com.glowhoo.glowhooreader.ui.Danger
 import com.glowhoo.glowhooreader.ui.GhIcons
 import com.glowhoo.glowhooreader.ui.Hairline
 import com.glowhoo.glowhooreader.ui.Lamp
@@ -86,7 +87,7 @@ fun DriveExportPage(files: List<DriveFile>?, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Night).grain()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close) { Icon(GhIcons.ArrowBack, "戻る", tint = Paper) }
-            Text("ドライブの本を書き出す", color = Paper, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, modifier = Modifier.padding(start = 8.dp))
+            Text("ドライブの本を書き出す", color = Paper, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp))
         }
         HorizontalDivider(color = Hairline)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -141,7 +142,7 @@ private fun Progress(s: DriveExport.State, onClose: () -> Unit) {
     Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(3.dp).background(Hairline, RoundedCornerShape(2.dp))) {
         Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).height(3.dp).background(Lamp, RoundedCornerShape(2.dp)))
     }
-    Text("${s.done} / ${s.total}冊・${formatSize(s.bytes)} / ${formatSize(s.totalBytes)}", color = PaperMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    Text("${s.done} / ${s.total}冊・${formatSize(s.bytes)} / ${formatSize(s.totalBytes)}", color = PaperMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
     Body(if (s.running) "終わるまで、アプリを閉じないでください。止まっても、あとで残りだけを書き出せます" else s.message)
     if (s.running) TextButton(onClick = { DriveExport.cancel() }, modifier = Modifier.padding(top = 12.dp)) { Text("やめる", color = Lamp) }
     else MainButton("閉じる", true, Modifier.padding(top = 24.dp).fillMaxWidth(), onClose)

@@ -122,7 +122,7 @@
     writing-mode: vertical-rl;
     line-height: 1.35;
     overflow: hidden;
-    color: var(--paper);
+    color: var(--on-wood);
   }
   .new,
   .percent,
@@ -140,8 +140,8 @@
     font-weight: 600;
   }
   .read {
-    background: var(--night);
-    color: var(--paper);
+    background: #1b2438;
+    color: #ede6d6;
   }
   .percent {
     right: 3px;

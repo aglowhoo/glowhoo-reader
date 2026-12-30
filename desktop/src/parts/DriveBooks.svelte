@@ -436,11 +436,11 @@
     border-radius: 8px;
   }
   .crumbs button {
-    color: var(--lamp);
+    color: var(--lamp-ink);
     font-weight: 500;
   }
   .crumbs button:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .list {
     flex: 1;
@@ -468,7 +468,7 @@
   }
   .row[data-folder]:hover,
   label.row:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .main {
     flex: 1;
@@ -484,10 +484,10 @@
   .aimed,
   .row.aimed:hover {
     background-color: rgb(240 181 74 / 0.16);
-    box-shadow: inset 0 0 0 2px var(--lamp);
+    box-shadow: inset 0 0 0 2px var(--lamp-ink);
   }
   .lamp {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .words {
     flex: 1;
@@ -520,7 +520,7 @@
     width: 18px;
     height: 18px;
     margin: 0;
-    accent-color: var(--lamp);
+    accent-color: var(--lamp-ink);
     cursor: pointer;
   }
   .bar {
@@ -534,7 +534,7 @@
   .bar i {
     display: block;
     height: 100%;
-    background: var(--lamp);
+    background: var(--lamp-ink);
   }
   .all {
     text-align: right;
@@ -542,7 +542,7 @@
   .text {
     min-height: 44px;
     padding: 0 12px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   p {
     padding: 16px;
@@ -577,7 +577,7 @@
     font-size: 11px;
   }
   .act:hover:not(:disabled) {
-    background-color: rgb(237 230 214 / 0.06);
+    background-color: rgb(var(--tint) / 0.06);
   }
   .danger {
     color: var(--danger);

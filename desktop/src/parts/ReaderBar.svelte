@@ -2,6 +2,7 @@
   import { fade } from 'svelte/transition'
   import { rise } from '../lib/motion'
   import { reader, type Panel } from '../lib/reader.svelte'
+  import { shelf } from '../lib/shelf.svelte'
   import Icon, { type IconName } from './Icon.svelte'
   import OtherPanel from './OtherPanel.svelte'
   import PagingPanel from './PagingPanel.svelte'
@@ -23,7 +24,11 @@
   const max = $derived(reader.total - 1)
   const at = $derived(preview ?? reader.page)
   const label = $derived(preview === null && reader.last > reader.page ? `${reader.page + 1}-${reader.last + 1}` : `${at + 1}`)
-  const marked = $derived(reader.here.length > 0)
+
+  /** ページ番号を押したら、番号を打って移動する窓を出す */
+  function askPage() {
+    shelf.dialog = { kind: 'page', title: 'ページを移動', page: reader.page + 1, total: reader.total, ok: (n) => reader.jump(n - 1) }
+  }
 
   // 離したところで移る。キーでは動かさない（めくるキーと同じなので）
   function release() {
@@ -53,10 +58,7 @@
       {/each}
     </div>
     <div class="page">
-      <span>{label}/{reader.total}</span>
-      <button class={{ marked }} title={marked ? 'しおりを外す' : 'しおりを挟む'} aria-label={marked ? 'しおりを外す' : 'しおりを挟む'} onclick={() => reader.toggleBookmark()}>
-        <Icon name={marked ? 'marked' : 'bookmark'} size={20} />
-      </button>
+      <button title="ページを移動" disabled={!reader.total || reader.loading} onclick={askPage}>{label}/{reader.total}</button>
     </div>
     <!-- 縦書き（右とじ）は、右から左へ進む -->
     <div class="slide" dir={reader.vertical ? 'rtl' : 'ltr'}>
@@ -93,7 +95,7 @@
     margin: 0 auto;
     padding: 6px 16px 0;
     border-radius: 14px 14px 0 0;
-    border-top: 1px solid rgb(237 230 214 / 0.1);
+    border-top: 1px solid rgb(var(--tint) / 0.1);
     background-color: var(--night);
     box-shadow: 0 -4px 14px rgb(0 0 0 / 0.16);
   }
@@ -115,7 +117,7 @@
     border-radius: 10px;
   }
   button:hover:not(:disabled) {
-    background-color: rgb(237 230 214 / 0.07);
+    background-color: rgb(var(--tint) / 0.07);
   }
   .tabs {
     justify-content: space-evenly;
@@ -125,7 +127,7 @@
     height: 42px;
   }
   .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .a {
     font-size: 23px;
@@ -133,16 +135,12 @@
   }
   .page {
     justify-content: center;
-    gap: 12px;
-    padding-left: 52px;
     font-size: 15px;
   }
   .page button {
-    width: 40px;
+    min-width: 96px;
     height: 34px;
-  }
-  .page .marked {
-    color: var(--ribbon);
+    padding: 0 16px;
   }
   .slide button {
     flex: none;
@@ -150,7 +148,7 @@
     height: 36px;
   }
   .slide button:disabled {
-    color: var(--line);
+    color: var(--disabled);
     opacity: 0.7;
   }
   input {
@@ -159,7 +157,7 @@
     height: 32px;
     margin: 0 8px;
     appearance: none;
-    background: linear-gradient(to var(--to), var(--lamp) var(--at), var(--line) var(--at)) center / 100% 4px no-repeat;
+    background: linear-gradient(to var(--to), var(--lamp-ink) var(--at), var(--line) var(--at)) center / 100% 4px no-repeat;
     cursor: pointer;
   }
   input::-webkit-slider-thumb {
@@ -167,7 +165,7 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: var(--lamp);
+    background: var(--lamp-ink);
     box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
   }
 </style>

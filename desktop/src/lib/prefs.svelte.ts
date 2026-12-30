@@ -54,6 +54,8 @@ const DEFAULTS = {
   showFinished: false,
   /** 起動したときに、最後に読んでいた本を開く */
   startWithLastBook: false,
+  /** アプリの色。本文の色は読書テーマ（theme）で決める */
+  appTheme: 'dark' as 'light' | 'dark' | 'system',
 }
 export type Settings = typeof DEFAULTS
 
@@ -88,6 +90,8 @@ class Prefs {
   fonts = $derived([...BUILT_IN, ...this.custom])
   /** 今が夜のテーマで読む時間帯か */
   night = $derived(this.now.autoNight && dark.current)
+  /** アプリの色がライトか */
+  light = $derived(this.now.appTheme === 'light' || (this.now.appTheme === 'system' && !dark.current))
 
   fontOf = (id: string) => this.fonts.find((f) => f.id === id) ?? BUILT_IN[0]
 

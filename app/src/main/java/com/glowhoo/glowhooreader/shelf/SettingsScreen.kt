@@ -82,13 +82,17 @@ import com.glowhoo.glowhooreader.ui.PaperMuted
 import com.glowhoo.glowhooreader.ui.formatSize
 import com.glowhoo.glowhooreader.ui.grain
 import com.glowhoo.glowhooreader.ui.pressClickable
+import com.glowhoo.glowhooreader.ui.OnPrimary
+import com.glowhoo.glowhooreader.ui.Danger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val PRIVACY_URL = "https://aglowhoo.github.io/glowhoo-reader-site/privacy.html"
+/** アプリの色の選択肢（保存する値と、画面の名前） */
+private val APP_THEMES = listOf("light" to "ライト", "dark" to "ダーク", "system" to "端末に合わせる")
+
 private const val FONT_SAMPLE = "夜更けに、本をひらく。"
-internal val Danger = Color(0xFFFF8A7A)
 
 private enum class Page(val title: String) {
     MAIN("設定"),
@@ -126,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit, onImport: () -> Unit, drivePickOnly: Bool
                 page.title,
                 color = Paper,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 19.sp,
+                fontSize = 20.sp,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
@@ -155,6 +159,14 @@ private fun MainPage(onImport: () -> Unit, onOpen: (Page) -> Unit) {
     val custom by FontStore.custom.collectAsState()
     var dialog by remember { mutableStateOf<String?>(null) }
     var rebuilding by remember { mutableStateOf(false) }
+
+    Section("表示")
+    Item(
+        title = "アプリの色",
+        value = APP_THEMES.first { it.first == s.appTheme }.second,
+        onClick = { dialog = "appTheme" },
+    )
+    Divider()
 
     Section("本棚")
     Item(
@@ -212,6 +224,13 @@ private fun MainPage(onImport: () -> Unit, onOpen: (Page) -> Unit) {
             selected = if (s.tapOpensBook) 1 else 0,
             onDismiss = { dialog = null },
         ) { i -> SettingsStore.update { it.copy(tapOpensBook = i == 1) } }
+
+        "appTheme" -> ChoiceDialog(
+            title = "アプリの色",
+            options = APP_THEMES.map { it.second },
+            selected = APP_THEMES.indexOfFirst { it.first == s.appTheme },
+            onDismiss = { dialog = null },
+        ) { i -> SettingsStore.update { it.copy(appTheme = APP_THEMES[i].first) } }
 
         "start" -> ChoiceDialog(
             title = "起動したときに開く画面",
@@ -364,7 +383,7 @@ private fun PerBookPage() {
     Text(
         "チェックした設定は、本ごとに覚えます。読書画面で変えると、その本だけが変わります。まだ変えていない本は「共通の設定」で開きます。",
         color = PaperMuted,
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         lineHeight = 21.sp,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
     )
@@ -413,7 +432,7 @@ private fun FontsPage() {
         Text(
             "まだありません。TTF・OTF のファイルを読み込むと、読書画面のフォントに使えます。",
             color = PaperMuted,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             lineHeight = 20.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
@@ -450,7 +469,7 @@ private fun FontRow(f: FontChoice, onDelete: (() -> Unit)?) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(FONT_SAMPLE, fontFamily = family, fontSize = 18.sp, color = Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(f.label, fontSize = 13.sp, color = PaperMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(f.label, fontSize = 14.sp, color = PaperMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(f.note, fontSize = 11.sp, color = PaperMuted)
         }
         if (onDelete != null) {
@@ -484,7 +503,7 @@ private fun LicensesPage() {
 @Composable
 private fun LicenseBlock(name: String, license: String, text: String) {
     Section(name)
-    Text(license, color = Paper, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+    Text(license, color = Paper, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp))
     if (text.isNotBlank()) {
         Text(
             text.trim(),
@@ -505,7 +524,7 @@ private fun Section(title: String) {
         title,
         color = Paper,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
+        fontSize = 14.sp,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp),
     )
 }
@@ -531,10 +550,10 @@ private fun Item(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = titleColor, fontSize = 15.sp)
+            Text(title, color = titleColor, fontSize = 16.sp)
             if (sub != null) Text(sub, color = PaperMuted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        if (value != null) Text(value, color = PaperMuted, fontSize = 13.sp)
+        if (value != null) Text(value, color = PaperMuted, fontSize = 14.sp)
     }
 }
 
@@ -544,11 +563,11 @@ private fun CheckItem(title: String, checked: Boolean, onChange: (Boolean) -> Un
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onChange(!checked) }.padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = Paper, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(title, color = Paper, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Checkbox(
             checked = checked,
             onCheckedChange = onChange,
-            colors = CheckboxDefaults.colors(checkedColor = Lamp, checkmarkColor = OnLamp, uncheckedColor = PaperMuted),
+            colors = CheckboxDefaults.colors(checkedColor = Lamp, checkmarkColor = OnPrimary, uncheckedColor = PaperMuted),
         )
     }
 }
@@ -572,7 +591,7 @@ private fun ChoiceDialog(title: String, options: List<String>, selected: Int, on
                             onSelect(i)
                             onDismiss()
                         })
-                        Text(label, color = if (i == selected) Lamp else Paper, fontSize = 15.sp)
+                        Text(label, color = if (i == selected) Lamp else Paper, fontSize = 16.sp)
                     }
                 }
             }

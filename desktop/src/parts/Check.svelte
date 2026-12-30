@@ -20,14 +20,14 @@
     cursor: pointer;
   }
   label:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   input {
     flex: none;
     width: 18px;
     height: 18px;
     margin: 0;
-    accent-color: var(--lamp);
+    accent-color: var(--lamp-ink);
     cursor: pointer;
   }
 </style>

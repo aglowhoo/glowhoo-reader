@@ -24,7 +24,7 @@
     border-left: 3px solid transparent;
   }
   div.on {
-    border-color: var(--lamp);
+    border-color: var(--lamp-ink);
   }
   .font {
     flex: 1;
@@ -32,7 +32,7 @@
     padding: 8px 13px;
   }
   button.font:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   b {
     font-size: 18px;
@@ -43,7 +43,7 @@
     color: var(--muted);
   }
   .on .name {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   small {
     display: block;

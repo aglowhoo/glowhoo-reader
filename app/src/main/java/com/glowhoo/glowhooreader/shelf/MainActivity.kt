@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            GhTheme { WithNotices {
+            GhTheme(systemBars = true) { WithNotices {
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
                 // 本棚の「⋮」の「Google ドライブ」から、ドライブの本の画面だけを開いているとき
                 var drivePick by rememberSaveable { mutableStateOf(false) }

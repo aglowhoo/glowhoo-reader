@@ -58,10 +58,10 @@
     padding: 0 8px;
     border-radius: 8px;
     font-size: 13px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   button:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .head {
     display: flex;
@@ -93,7 +93,7 @@
     border-left: 1px solid var(--line);
   }
   .zones .menu {
-    background-color: rgb(237 230 214 / 0.2);
+    background-color: var(--menu-zone);
   }
   .zones .none {
     color: var(--muted);

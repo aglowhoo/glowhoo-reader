@@ -80,7 +80,7 @@
     border-radius: 50%;
   }
   .colors .on {
-    border-color: var(--lamp);
+    border-color: var(--lamp-ink);
   }
   .colors i {
     display: grid;
@@ -109,7 +109,7 @@
     outline: 0;
   }
   textarea:focus {
-    border-color: var(--lamp);
+    border-color: var(--lamp-ink);
   }
   footer {
     display: flex;
@@ -131,6 +131,6 @@
     color: var(--muted);
   }
   .save {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
 </style>

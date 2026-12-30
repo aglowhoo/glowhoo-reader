@@ -79,7 +79,7 @@
             <button class="icon" title="しおりを削除" aria-label="しおりを削除" onclick={() => reader.removeBookmarks([b.id])}><Icon name="trash" size={18} /></button>
           </div>
         {:else}
-          <p>下のバーのしおりボタンで挟めます</p>
+          <p>上のバーのしおりボタンで挟めます</p>
         {/each}
       {:else}
         {#each marks as m (m.id)}
@@ -123,7 +123,7 @@
     bottom: 0;
     width: calc(100% / 3);
     height: 2px;
-    background: var(--lamp);
+    background: var(--lamp-ink);
     translate: calc(var(--at) * 100%) 0;
     transition: translate 0.2s var(--out);
   }
@@ -134,7 +134,7 @@
     color: var(--muted);
   }
   .tabs .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
     font-weight: 600;
   }
   small {
@@ -165,7 +165,7 @@
     line-height: 21px;
   }
   .item:hover:not(:disabled) {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .item:focus-visible {
     outline-offset: -2px;
@@ -189,7 +189,7 @@
     align-items: last baseline;
     padding: 9px 10px 9px 14px;
     font-size: 15px;
-    color: #ddd6c6;
+    color: var(--weak2);
   }
   .toc.on {
     color: var(--paper);
@@ -199,7 +199,7 @@
     position: absolute;
     inset: 6px auto 6px 2px;
     width: 3px;
-    background: var(--lamp);
+    background: var(--lamp-ink);
   }
   /* 章名の終わりからページ番号まで、点線でつなぐ */
   .toc span {
@@ -214,7 +214,7 @@
     width: 100%;
     height: 2px;
     margin: 0 -100% 1px 6px;
-    background: radial-gradient(circle, #6b6658 0.8px, transparent 1px) 0 0 / 4.2px 2px repeat-x;
+    background: radial-gradient(circle, var(--leader) 0.8px, transparent 1px) 0 0 / 4.2px 2px repeat-x;
   }
   .mark {
     display: flex;

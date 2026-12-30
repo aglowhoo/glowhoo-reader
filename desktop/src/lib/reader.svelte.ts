@@ -218,11 +218,16 @@ class Reader {
     const settings = this.#settings
     const json = JSON.stringify(settings)
     if (!this.#applied || json === this.#applied) return
+    // 紙と字の色だけの変更は組み直さないので、読み込み中にしない
+    const rest = (text: string) => JSON.stringify({ ...JSON.parse(text), bg: 0, fg: 0 })
+    const colorsOnly = rest(json) === rest(this.#applied)
     this.#applied = json
     untrack(() => {
       if (this.error) return
-      this.progress = 0.3
-      this.loading = true
+      if (!colorsOnly) {
+        this.progress = 0.3
+        this.loading = true
+      }
       this.#call('update', settings)
     })
   }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -145,7 +146,7 @@ fun SideDrawer(
 }
 
 /**
- * 左端の帯から右へ引いたときに、メニューを指に合わせて引き出す。
+ * 左端の帯から右へ引いたときに、メニューを指に合わせて引き出す（指の動いた分だけ出す。指の位置までは飛ばさない）。
  * 子（本の列や表紙）より先に指の動きを見て、右へ引いたときだけ横取りする。
  * タップ、上下のスクロール、本の列を左へ流す操作はそのまま子に渡す
  */
@@ -161,29 +162,30 @@ fun Modifier.edgeSwipeDrawer(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (down.position.x > edgePx || state.isOpen) return@awaitEachGesture
+        // はじく速さは、指を置いたところから測る（引き始めてから測ると、速くはじいたときに数が足りず、速さが 0 になる）
+        val tracker = VelocityTracker()
+        tracker.addPointerInputChange(down)
         var dx = 0f
         var dy = 0f
-        var fingerX: Float
         while (true) {
             val ev = awaitPointerEvent(PointerEventPass.Initial)
             val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
             if (!ch.pressed || blocked()) return@awaitEachGesture
+            tracker.addPointerInputChange(ch)
             dx += ch.position.x - ch.previousPosition.x
             dy += ch.position.y - ch.previousPosition.y
-            fingerX = ch.position.x
             if (abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture // 上下のスクロール
             if (dx < -slop) return@awaitEachGesture // 本の列を左へ流す
             if (dx > slop && dx > abs(dy)) break
         }
-        // ここから指を離すまで、メニューの右の端を指の位置に合わせて動かす
-        val tracker = VelocityTracker()
-        state.dragBy(fingerX - state.offset)
+        // ここから指を離すまで、指に合わせて動かす
+        state.dragBy(dx - slop)
         while (true) {
             val ev = awaitPointerEvent(PointerEventPass.Initial)
             val ch = ev.changes.firstOrNull { it.id == down.id }
             ev.changes.forEach { it.consume() }
             if (ch == null || !ch.pressed) break
-            tracker.addPosition(ch.uptimeMillis, ch.position)
+            tracker.addPointerInputChange(ch)
             state.dragBy(ch.position.x - ch.previousPosition.x)
         }
         state.settle(tracker.calculateVelocity().x, fling)

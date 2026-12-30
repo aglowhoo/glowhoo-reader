@@ -77,6 +77,9 @@ import com.glowhoo.glowhooreader.ui.PaperMuted
 import com.glowhoo.glowhooreader.ui.formatSize
 import com.glowhoo.glowhooreader.ui.grain
 import com.glowhoo.glowhooreader.ui.pressClickable
+import com.glowhoo.glowhooreader.ui.OnPrimary
+import com.glowhoo.glowhooreader.ui.LampFill
+import com.glowhoo.glowhooreader.ui.Danger
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
@@ -410,7 +413,7 @@ private fun BoxTopBar(
             },
             color = Paper,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 19.sp,
+            fontSize = 20.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 8.dp).weight(1f),
@@ -497,7 +500,7 @@ internal fun FolderRow(
     ) {
         Icon(GhIcons.Folder, null, tint = Lamp, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
-            Text(name, color = Paper, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Paper, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sub, color = PaperMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
         if (!menu) {
@@ -537,7 +540,7 @@ private fun BookRow(file: DriveFile, added: Boolean, place: String?, checked: Bo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(file.shownName, color = if (added) PaperMuted else Paper, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(file.shownName, color = if (added) PaperMuted else Paper, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(if (added) "本棚にあります" else null, formatSize(file.size), place).joinToString("・"),
                 color = PaperMuted,
@@ -550,7 +553,7 @@ private fun BookRow(file: DriveFile, added: Boolean, place: String?, checked: Bo
         Checkbox(
             checked = checked,
             onCheckedChange = onChange,
-            colors = CheckboxDefaults.colors(checkedColor = Lamp, checkmarkColor = OnLamp, uncheckedColor = PaperMuted),
+            colors = CheckboxDefaults.colors(checkedColor = Lamp, checkmarkColor = OnPrimary, uncheckedColor = PaperMuted),
         )
     }
 }
@@ -560,7 +563,7 @@ private fun BookRow(file: DriveFile, added: Boolean, place: String?, checked: Bo
 private fun UploadRow(u: Upload) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(u.name.substringBeforeLast('.'), color = PaperMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(u.name.substringBeforeLast('.'), color = PaperMuted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val part = if (u.size > 0) u.sent.toFloat() / u.size else 0f
             Text(
                 when {
@@ -599,7 +602,7 @@ internal fun MainButton(label: String, enabled: Boolean, modifier: Modifier, onC
     Box(
         modifier
             .heightIn(min = 52.dp)
-            .background(if (enabled) Lamp else Hairline, RoundedCornerShape(8.dp))
+            .background(if (enabled) LampFill else Hairline, RoundedCornerShape(8.dp))
             .then(if (enabled) Modifier.pressClickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
@@ -607,7 +610,7 @@ internal fun MainButton(label: String, enabled: Boolean, modifier: Modifier, onC
         Text(
             label,
             color = if (enabled) OnLamp else PaperMuted,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

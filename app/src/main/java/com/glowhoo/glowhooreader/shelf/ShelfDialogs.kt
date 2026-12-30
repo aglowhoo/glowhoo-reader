@@ -1,6 +1,9 @@
 package com.glowhoo.glowhooreader.shelf
 
 import kotlinx.coroutines.CoroutineScope
+import com.glowhoo.glowhooreader.ui.CoverNight
+import com.glowhoo.glowhooreader.ui.ghColors
+import androidx.compose.ui.graphics.drawscope.scale
 import com.glowhoo.glowhooreader.ui.OnLamp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -93,6 +96,11 @@ import com.glowhoo.glowhooreader.ui.Lamp
 import com.glowhoo.glowhooreader.ui.Night
 import com.glowhoo.glowhooreader.ui.Paper
 import com.glowhoo.glowhooreader.ui.PaperMuted
+import com.glowhoo.glowhooreader.ui.LampFill
+import com.glowhoo.glowhooreader.ui.Danger
+import com.glowhoo.glowhooreader.ui.OnWood
+import com.glowhoo.glowhooreader.ui.OnWoodMuted
+import com.glowhoo.glowhooreader.ui.WeakText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,7 +146,7 @@ fun ShelfDialogs(
                 TextButton(onClick = {
                     dialog.onOk()
                     onDismiss()
-                }) { Text(dialog.okLabel, color = Color(0xFFFF6B6B)) }
+                }) { Text(dialog.okLabel, color = Danger) }
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } },
         )
@@ -345,7 +353,7 @@ private fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> 
         onDismissRequest = onDismiss,
         containerColor = Night,
         contentColor = Paper,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { BottomSheetDefaults.DragHandle(color = PaperMuted.copy(alpha = 0.5f)) },
     ) {
         content()
@@ -376,7 +384,7 @@ private fun MenuDialog(title: String, onDismiss: () -> Unit, items: List<Pair<St
             val danger = label.contains("削除") || label.contains("外す") || label.contains("消す")
             Text(
                 label,
-                color = if (danger) Color(0xFFFF8A7A) else Paper,
+                color = if (danger) Danger else Paper,
                 fontSize = 16.sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -409,13 +417,13 @@ private fun RowPicker(
                         sh.name,
                         color = PaperMuted,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
                     )
                 }
                 if (sh.rows.isEmpty()) {
                     item(key = "e-" + sh.id) {
-                        Text("まだ段がありません", color = PaperMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, bottom = 4.dp))
+                        Text("まだ段がありません", color = PaperMuted, fontSize = 14.sp, modifier = Modifier.padding(start = 20.dp, bottom = 4.dp))
                     }
                 }
                 items(sh.rows, key = { "r-" + sh.id + it.id }) { r ->
@@ -442,7 +450,7 @@ private fun RowPicker(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (ready) Lamp else Hairline)
+                .background(if (ready) LampFill else Hairline)
                 .then(if (ready) Modifier.pressClickable { onPick(selected) } else Modifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -450,7 +458,7 @@ private fun RowPicker(
                 if (ready) okLabel else "段を選んでください",
                 color = if (ready) OnLamp else PaperMuted,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
             )
         }
     }
@@ -541,7 +549,7 @@ private fun MovePicker(
                         Text(
                             "まだ段がありません。「段を追加」で作ると、そのまま移します",
                             color = PaperMuted,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             lineHeight = 19.sp,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
                         )
@@ -580,7 +588,7 @@ private fun MovePicker(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(GhIcons.Add, null, tint = PaperMuted, modifier = Modifier.size(20.dp))
-                            Text("段を追加", color = PaperMuted, fontSize = 15.sp, modifier = Modifier.padding(start = 14.dp))
+                            Text("段を追加", color = PaperMuted, fontSize = 16.sp, modifier = Modifier.padding(start = 14.dp))
                         }
                     }
                 }
@@ -593,7 +601,7 @@ private fun MovePicker(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (ready) Lamp else Hairline)
+                    .background(if (ready) LampFill else Hairline)
                     .then(if (ready) Modifier.pressClickable { onPick(selected) } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
@@ -601,7 +609,7 @@ private fun MovePicker(
                     when { ready -> "ここに置く"; open.rows.isEmpty() -> "段を追加してください"; else -> "段を選んでください" },
                     color = if (ready) OnLamp else PaperMuted,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                 )
             }
             if (adding) {
@@ -633,8 +641,8 @@ fun ShelfDrawer(
             .drawBehind {
                 drawRect(
                     Brush.radialGradient(
-                        0f to Lamp.copy(alpha = 0.24f),
-                        0.4f to Lamp.copy(alpha = 0.08f),
+                        0f to LampFill.copy(alpha = 0.24f),
+                        0.4f to LampFill.copy(alpha = 0.08f),
                         1f to Color.Transparent,
                         center = Offset(size.width * 0.15f, 0f),
                         radius = size.width * 1.3f,
@@ -650,7 +658,7 @@ fun ShelfDrawer(
             HorizontalDivider(color = Hairline)
             Text(
                 "本棚",
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Paper,
                 modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp),
@@ -663,7 +671,7 @@ fun ShelfDrawer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(GhIcons.Add, null, tint = PaperMuted, modifier = Modifier.size(20.dp))
-                Text("本棚を追加", color = PaperMuted, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
+                Text("本棚を追加", color = PaperMuted, fontSize = 16.sp, modifier = Modifier.padding(start = 10.dp))
             }
             Spacer(Modifier.navigationBarsPadding().height(16.dp))
         }
@@ -686,7 +694,7 @@ private fun DrawerHeader(state: LibraryState, onSettings: () -> Unit, onOpenBook
             AppMark(Modifier.size(28.dp))
             Text(
                 "Glowhoo Reader",
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Paper,
                 modifier = Modifier.weight(1f).padding(start = 10.dp),
@@ -702,19 +710,23 @@ private fun DrawerHeader(state: LibraryState, onSettings: () -> Unit, onOpenBook
     }
 }
 
-/** アイコンと同じ、棚に並ぶ本の背（左から2冊目に灯り） */
+/** アイコンと同じ、棚に並ぶ本の背（左から2冊目に灯り）。紙の色の背はライトの面に溶けるので、ライトでは夜色の地を敷く */
 @Composable
 private fun AppMark(modifier: Modifier) {
+    val night = ghColors.light
     Canvas(modifier) {
+        if (night) drawRoundRect(CoverNight, cornerRadius = CornerRadius(8.dp.toPx()))
+        scale(if (night) 0.74f else 1f) {
         // アイコンの絵（108 の座標）のうち、本の並ぶ x 22〜86、y 22〜86 の範囲を描く
         val s = size.width / 64f
         fun r(x: Float, y: Float, w: Float, h: Float, c: Color) =
             drawRoundRect(c, Offset((x - 22f) * s, (y - 22f) * s), Size(w * s, h * s), CornerRadius(2.5f * s))
         r(28f, 42f, 11f, 36f, Color(0xFFCFC5B1))
-        r(42f, 30f, 11f, 48f, Lamp)
-        r(56f, 46f, 11f, 32f, Paper)
-        rotate(14f, pivot = Offset((75.5f - 22f) * s, (78f - 22f) * s)) { r(70f, 40f, 11f, 38f, PaperMuted) }
+        r(42f, 30f, 11f, 48f, LampFill)
+        r(56f, 46f, 11f, 32f, OnWood)
+        rotate(14f, pivot = Offset((75.5f - 22f) * s, (78f - 22f) * s)) { r(70f, 40f, 11f, 38f, OnWoodMuted) }
         r(24f, 79f, 60f, 4f, Color(0xFF8A5A36))
+        }
     }
 }
 
@@ -734,7 +746,7 @@ private fun RecentCover(book: Book, onClick: () -> Unit) {
     ) {
         cover?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x88000000))) {
-            Box(Modifier.fillMaxWidth(book.progress.coerceIn(0f, 1f)).fillMaxSize().background(Lamp))
+            Box(Modifier.fillMaxWidth(book.progress.coerceIn(0f, 1f)).fillMaxSize().background(LampFill))
         }
     }
 }
@@ -752,7 +764,7 @@ private fun ShelfItem(sh: Shelf, state: LibraryState, selected: Boolean, onSelec
             // いま開いている本棚は、左の灯り色の線と、左からうっすら差す灯りで示す
             .drawBehind {
                 if (selected) {
-                    drawRect(Brush.horizontalGradient(listOf(Lamp.copy(alpha = 0.14f), Color.Transparent), endX = size.width * 0.7f))
+                    drawRect(Brush.horizontalGradient(listOf(LampFill.copy(alpha = 0.14f), Color.Transparent), endX = size.width * 0.7f))
                     drawRect(Lamp, size = Size(3.dp.toPx(), size.height))
                 }
             }
@@ -763,7 +775,7 @@ private fun ShelfItem(sh: Shelf, state: LibraryState, selected: Boolean, onSelec
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
                 sh.name,
-                color = if (selected) Paper else Color(0xFFCFC8B8),
+                color = if (selected) Paper else WeakText,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 16.sp,
                 maxLines = 1,
@@ -809,7 +821,7 @@ private fun WoodChip(kind: Int, count: Int, lit: Boolean) {
         val sw = 4.dp.toPx()
         val gap = 2.dp.toPx()
         val heights = listOf(0.50f, 0.64f, 0.44f)
-        val colors = listOf(Color(0xFFCFC5B1), if (lit) Lamp else Paper, Color(0xFFDDD6C6))
+        val colors = listOf(Color(0xFFCFC5B1), if (lit) LampFill else OnWood, Color(0xFFDDD6C6))
         val n = count.coerceAtMost(3)
         val total = n * sw + (n - 1).coerceAtLeast(0) * gap
         var x = (size.width - total) / 2f

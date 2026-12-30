@@ -64,6 +64,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.offset
+import com.glowhoo.glowhooreader.ui.ghColors
 import com.glowhoo.glowhooreader.ui.BarBg
 import com.glowhoo.glowhooreader.ui.EaseInOutStrong
 import com.glowhoo.glowhooreader.ui.grain
@@ -75,6 +76,11 @@ import com.glowhoo.glowhooreader.ui.Lamp
 import com.glowhoo.glowhooreader.ui.Night
 import com.glowhoo.glowhooreader.ui.Paper
 import com.glowhoo.glowhooreader.ui.PaperMuted
+import com.glowhoo.glowhooreader.ui.LampFill
+import com.glowhoo.glowhooreader.ui.Danger
+import com.glowhoo.glowhooreader.ui.WeakText
+import com.glowhoo.glowhooreader.ui.Outline
+import com.glowhoo.glowhooreader.ui.NightDeep
 
 /** マークの色。fill は一覧や見本に使う色（本文の塗りは reader.js の CSS） */
 enum class MarkColor(val id: String, val label: String, val fill: Color, val line: Color) {
@@ -91,7 +97,7 @@ enum class MarkColor(val id: String, val label: String, val fill: Color, val lin
 private val PagePaper = Color(0xFFF3E9D2)
 private val PageInk = Color(0xFF3A2E20)
 private val MarkerInk = Color(0xFF2A2214)
-private val Disabled = Color(0xFF4A5470)
+private val Disabled get() = Outline
 
 /**
  * マークした文を、付けたとおりの見た目（マーカーの塗り、または色の付いた下線）で出す。
@@ -212,7 +218,7 @@ fun MarkDialog(c: ReaderController, d: MarkDraft) {
         dismissButton = {
             Row {
                 if (d.id != null) {
-                    TextButton(onClick = { c.deleteMark(d.id) }) { Text("ハイライトを削除", color = Color(0xFFFF8A7A)) }
+                    TextButton(onClick = { c.deleteMark(d.id) }) { Text("ハイライトを削除", color = Danger) }
                 }
                 TextButton(onClick = { c.markDraft = null }) { Text("キャンセル", color = PaperMuted) }
             }
@@ -229,7 +235,7 @@ private fun StyleTab(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier.width(STYLE_TAB_WIDTH).height(40.dp).pressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) Lamp else PaperMuted, fontSize = 15.sp)
+        Text(label, color = if (selected) Lamp else PaperMuted, fontSize = 16.sp)
     }
 }
 
@@ -301,7 +307,7 @@ fun SearchScreen(c: ReaderController) {
                     if (c.searchHits.isEmpty()) "「${c.searchQuery}」は見つかりませんでした"
                     else "${c.searchHits.size}件" + if (c.searchHits.size >= 500) "（500件まで表示）" else "",
                     color = PaperMuted,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -319,7 +325,7 @@ fun SearchScreen(c: ReaderController) {
                                 item.label,
                                 color = Paper,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -338,17 +344,17 @@ fun SearchScreen(c: ReaderController) {
                             Text(
                                 buildAnnotatedString {
                                     append("…" + h.before)
-                                    withStyle(SpanStyle(background = Lamp.copy(alpha = 0.33f), color = Paper)) { append(h.match) }
+                                    withStyle(SpanStyle(background = LampFill.copy(alpha = 0.33f), color = Paper)) { append(h.match) }
                                     append(h.after + "…")
                                 },
-                                color = Color(0xFFCFC8B8),
+                                color = WeakText,
                                 fontSize = 14.sp,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             if (h.page >= 0) {
-                                Text("${h.page + 1}", color = PaperMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp))
+                                Text("${h.page + 1}", color = PaperMuted, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
                             }
                         }
                     }
@@ -367,7 +373,7 @@ fun SearchStepBar(c: ReaderController, vertical: Boolean) {
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(12.dp)
-            .background(Color(0xEB141B2B), RoundedCornerShape(24.dp))
+            .background(NightDeep.copy(alpha = 0xEB / 255f), RoundedCornerShape(24.dp))
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -413,7 +419,7 @@ fun MarkRow(mark: com.glowhoo.glowhooreader.data.Mark, page: Int, onJump: () -> 
                 style = mark.style,
                 color = mc,
                 textColor = Paper,
-                underlineColor = mc.fill,
+                underlineColor = if (ghColors.light) mc.line else mc.fill,
                 fontSize = 14.sp,
                 lineHeight = 22.sp,
                 maxLines = 2,
@@ -428,12 +434,12 @@ fun MarkRow(mark: com.glowhoo.glowhooreader.data.Mark, page: Int, onJump: () -> 
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .padding(start = 10.dp, top = 4.dp)
-                        .drawBehind { drawLine(Color(0xFF4A5470), Offset(0f, 0f), Offset(0f, size.height), 2.dp.toPx()) }
+                        .drawBehind { drawLine(Outline, Offset(0f, 0f), Offset(0f, size.height), 2.dp.toPx()) }
                         .padding(start = 8.dp),
                 )
             }
         }
-        if (page >= 0) Text("${page + 1}", fontSize = 13.sp, color = PaperMuted, modifier = Modifier.padding(start = 10.dp))
+        if (page >= 0) Text("${page + 1}", fontSize = 14.sp, color = PaperMuted, modifier = Modifier.padding(start = 10.dp))
         IconButton(onClick = onEdit) { Icon(GhIcons.Edit, "ハイライトを直す", tint = PaperMuted, modifier = Modifier.size(18.dp)) }
     }
 }

@@ -115,7 +115,7 @@
   .bar i {
     display: block;
     height: 100%;
-    background: var(--lamp);
+    background: var(--lamp-ink);
   }
   small {
     font-size: 13px;
@@ -127,6 +127,6 @@
   .text {
     min-height: 44px;
     margin-top: 12px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
 </style>

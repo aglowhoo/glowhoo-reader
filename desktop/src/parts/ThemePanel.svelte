@@ -50,10 +50,10 @@
     font-size: 12px;
   }
   button:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   /* 小さな縦書きのページ */
   .page {
@@ -68,7 +68,7 @@
     letter-spacing: 1px;
   }
   .on .page {
-    box-shadow: 0 0 0 2px var(--lamp);
+    box-shadow: 0 0 0 2px var(--lamp-ink);
   }
   .line {
     margin: 0 -16px;

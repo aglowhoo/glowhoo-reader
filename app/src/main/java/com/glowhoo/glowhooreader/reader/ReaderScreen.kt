@@ -34,6 +34,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -97,6 +106,8 @@ import com.glowhoo.glowhooreader.ui.Ribbon
 import com.glowhoo.glowhooreader.ui.BarBg
 import com.glowhoo.glowhooreader.ui.GhIcons
 import com.glowhoo.glowhooreader.ui.formatSize
+import com.glowhoo.glowhooreader.ui.Outline
+import com.glowhoo.glowhooreader.ui.ghColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -188,7 +199,13 @@ fun ReaderScreen(c: ReaderController, rotate: RotateAsk, onClose: () -> Unit) {
             exit = fadeOut(tween(90)),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            ReaderTopBar(book.title, onClose, onSearch = { c.openSearch() })
+            ReaderTopBar(
+                book.title,
+                marked = c.isPageMarked(book.bookmarks),
+                onClose = onClose,
+                onBookmark = { c.toggleBookmark() },
+                onSearch = { c.openSearch() },
+            )
         }
         // 検索結果から本文に移ったあとの、前後の結果へ移るバー
         AnimatedVisibility(
@@ -241,6 +258,7 @@ fun ReaderScreen(c: ReaderController, rotate: RotateAsk, onClose: () -> Unit) {
     }
 
     if (c.showInfo) BookInfoDialog(book) { c.showInfo = false }
+    if (c.showPageJump) PageJumpDialog(c.page + 1, c.total, onJump = c::jumpTo, onClose = { c.showPageJump = false })
     c.remotePosition?.let { r -> RemotePositionDialog(r, onAnswer = c::answerRemotePosition) }
     rotate.asking?.let { to -> RotateDialog(to, onAnswer = rotate::answer) }
     if (c.searchOpen) SearchScreen(c)
@@ -254,7 +272,8 @@ private fun WindowEffects(c: ReaderController, s: ReaderSettings, theme: ReaderT
     val topBarShown = c.menuVisible && c.panel == null
     // ダイアログを閉じたときや、ほかのアプリから戻ったときにも隠し直す（窓に操作が戻るたびにやり直す）
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(menu, topBarShown, s.alwaysShowStatusBar, theme, focused) {
+    val appLight = ghColors.light
+    LaunchedEffect(menu, topBarShown, s.alwaysShowStatusBar, theme, focused, appLight) {
         val ctl = WindowCompat.getInsetsController(window, window.decorView)
         ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (menu) {
@@ -264,9 +283,9 @@ private fun WindowEffects(c: ReaderController, s: ReaderSettings, theme: ReaderT
             if (s.alwaysShowStatusBar) ctl.show(WindowInsetsCompat.Type.statusBars())
             else ctl.hide(WindowInsetsCompat.Type.statusBars())
         }
-        // 上のバーが黒いときは白いアイコン、本文の上に出るときはテーマに合わせる
-        ctl.isAppearanceLightStatusBars = theme.light && !topBarShown
-        ctl.isAppearanceLightNavigationBars = false
+        // 上のバーが出ているときはアプリの色に、本文の上に出るときは読書テーマに合わせる
+        ctl.isAppearanceLightStatusBars = if (topBarShown) appLight else theme.light
+        ctl.isAppearanceLightNavigationBars = appLight
         if (!menu) {
             // メニューを閉じたあと（窓に操作が戻ったあとも）、バーの出し入れの動きが済んだころに確かめる。
             // 下端からのスワイプで一時的に出たあとなどに、Android には「隠すよう頼まれている」と記録されたまま
@@ -291,7 +310,7 @@ private fun WindowEffects(c: ReaderController, s: ReaderSettings, theme: ReaderT
 }
 
 @Composable
-private fun ReaderTopBar(title: String, onClose: () -> Unit, onSearch: () -> Unit) {
+private fun ReaderTopBar(title: String, marked: Boolean, onClose: () -> Unit, onBookmark: () -> Unit, onSearch: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(BarBg).grain().statusBarsPadding().height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -300,12 +319,19 @@ private fun ReaderTopBar(title: String, onClose: () -> Unit, onSearch: () -> Uni
         Text(
             title,
             color = Paper,
-            fontSize = 19.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp),
         )
+        IconButton(onClick = onBookmark) {
+            Icon(
+                if (marked) GhIcons.BookmarkFilled else GhIcons.Bookmark,
+                if (marked) "しおりを外す" else "しおりを挟む",
+                tint = if (marked) Ribbon else Paper,
+            )
+        }
         IconButton(onClick = onSearch) { Icon(GhIcons.Search, "本の中を検索", tint = Paper) }
     }
 }
@@ -361,28 +387,54 @@ private fun TabIcon(selected: Boolean, onClick: () -> Unit, content: @Composable
 
 @Composable
 private fun PageRow(c: ReaderController, book: Book) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        // ページ番号が真ん中に来るよう、右のしおりボタンと同じ幅をあける
-        Spacer(Modifier.width(40.dp))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val shown = (c.sliderPreview ?: c.page) + 1
         // 見開きでは「3-4/120」のように2ページを出す（スライダーを動かしているあいだは、動かした先のページだけ）
         val label = if (c.spread && c.sliderPreview == null && c.lastVisible > c.page) "$shown-${c.lastVisible + 1}" else "$shown"
-        Text(
-            if (c.total > 0) "$label/${c.total}" else "–",
-            color = Paper,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        val marked = c.isPageMarked(book.bookmarks)
-        IconButton(onClick = { c.toggleBookmark() }, modifier = Modifier.size(40.dp, 34.dp)) {
-            Icon(
-                if (marked) GhIcons.BookmarkFilled else GhIcons.Bookmark,
-                if (marked) "しおりを外す" else "しおりを挟む",
-                tint = if (marked) Ribbon else Paper,
-                modifier = Modifier.size(20.dp),
-            )
+        // 押すと、番号を打って移動する窓を出す
+        Box(
+            Modifier
+                .height(34.dp)
+                .pressClickable(enabled = c.total > 0 && !c.loading) { c.showPageJump = true }
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (c.total > 0) "$label/${c.total}" else "–", color = Paper, fontSize = 16.sp)
         }
     }
+}
+
+/** 下のバーのページ番号を押すと出る、番号を打って移動する窓。今のページ番号を選んだ状態で出すので、打てば入れ替わる */
+@Composable
+private fun PageJumpDialog(current: Int, total: Int, onJump: (Int) -> Unit, onClose: () -> Unit) {
+    var text by remember { mutableStateOf(TextFieldValue("$current", TextRange(0, "$current".length))) }
+    val focus = remember { FocusRequester() }
+    val target = text.text.toIntOrNull()
+    fun go() {
+        if (target == null) return
+        onJump((target - 1).coerceAtLeast(0))
+        onClose()
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("ページを移動") },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { v -> text = v.copy(text = v.text.filter(Char::isDigit).take(6)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { go() }),
+                    modifier = Modifier.width(140.dp).focusRequester(focus),
+                )
+                Text("/ $total", fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
+            }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        },
+        confirmButton = { TextButton(onClick = { go() }, enabled = target != null) { Text("移動") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("キャンセル") } },
+    )
 }
 
 @Composable
@@ -392,7 +444,7 @@ private fun SliderRow(c: ReaderController, vertical: Boolean) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val canBack = c.backStack.isNotEmpty()
             IconButton(onClick = { c.goBack() }, enabled = canBack, modifier = Modifier.size(40.dp, 36.dp)) {
-                Icon(GhIcons.Undo, "ジャンプ前に戻る", tint = if (canBack) Paper else Color(0xFF3A4460))
+                Icon(GhIcons.Undo, "ジャンプ前に戻る", tint = if (canBack) Paper else ghColors.disabled)
             }
             val max = (c.total - 1).coerceAtLeast(0)
             var dragging by remember { mutableStateOf(false) }
@@ -414,13 +466,13 @@ private fun SliderRow(c: ReaderController, vertical: Boolean) {
                 colors = SliderDefaults.colors(
                     thumbColor = Accent,
                     activeTrackColor = Accent,
-                    inactiveTrackColor = Color(0xFF4A5470),
+                    inactiveTrackColor = Outline,
                 ),
                 modifier = Modifier.weight(1f).height(32.dp),
             )
             val canFwd = c.forwardStack.isNotEmpty()
             IconButton(onClick = { c.goForward() }, enabled = canFwd, modifier = Modifier.size(40.dp, 36.dp)) {
-                Icon(GhIcons.Redo, "ジャンプ後に進む", tint = if (canFwd) Paper else Color(0xFF3A4460))
+                Icon(GhIcons.Redo, "ジャンプ後に進む", tint = if (canFwd) Paper else ghColors.disabled)
             }
         }
     }
@@ -476,7 +528,7 @@ fun BookInfoDialog(book: Book, onDismiss: () -> Unit) {
 private fun InfoLine(label: String, value: String) {
     if (value.isBlank()) return
     Row {
-        Text(label, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.width(84.dp))
+        Text(label, color = PaperMuted, fontSize = 14.sp, modifier = Modifier.width(84.dp))
         Text(value, fontSize = 14.sp)
     }
 }

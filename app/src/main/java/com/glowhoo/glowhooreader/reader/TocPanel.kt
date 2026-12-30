@@ -62,8 +62,10 @@ import com.glowhoo.glowhooreader.ui.Night
 import com.glowhoo.glowhooreader.ui.Paper
 import com.glowhoo.glowhooreader.ui.PaperMuted
 import com.glowhoo.glowhooreader.ui.Ribbon
+import com.glowhoo.glowhooreader.ui.WeakText2
+import com.glowhoo.glowhooreader.ui.ghColors
 
-private val LeaderColor = Color(0xFF6B6658)
+private val LeaderColor get() = ghColors.leader
 
 /**
  * 下のバーの「目次」で出すパネル：目次・しおり・ハイライトの一覧をタブで切り替える。
@@ -113,7 +115,7 @@ fun TocPanel(c: ReaderController, book: Book, onJump: (Int) -> Unit, onInfo: () 
                         1 -> {
                             val marks = book.bookmarks.sortedBy { c.bookmarkPages[it.id] ?: Int.MAX_VALUE }
                             if (marks.isEmpty()) {
-                                item { EmptyNote("下のバーのしおりボタンで挟めます") }
+                                item { EmptyNote("上のバーのしおりボタンか、画面の長押しでしおりを挟めます") }
                             }
                             items(marks, key = { it.id }) { b ->
                                 val p = c.bookmarkPages[b.id] ?: -1
@@ -134,7 +136,7 @@ fun TocPanel(c: ReaderController, book: Book, onJump: (Int) -> Unit, onInfo: () 
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f).padding(start = 10.dp),
                                     )
-                                    if (p >= 0) Text("${p + 1}", fontSize = 13.sp, color = PaperMuted, modifier = Modifier.padding(start = 10.dp))
+                                    if (p >= 0) Text("${p + 1}", fontSize = 14.sp, color = PaperMuted, modifier = Modifier.padding(start = 10.dp))
                                     IconButton(onClick = { c.removeBookmark(b.id) }) {
                                         Icon(GhIcons.Delete, "しおりを削除", tint = PaperMuted, modifier = Modifier.size(18.dp))
                                     }
@@ -188,7 +190,7 @@ private fun ExportMarksButton(book: Book, visible: Boolean) {
 private fun RowScope.TabLabel(selected: Boolean, label: String, count: Int?, onClick: () -> Unit) {
     Choice(selected, label, onClick = onClick) { color ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = color, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            Text(label, color = color, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
             if (count != null && count > 0) {
                 Text("$count", color = PaperMuted, fontSize = 12.sp, modifier = Modifier.padding(start = 5.dp))
             }
@@ -211,9 +213,9 @@ private fun TocRow(e: TocEntry, current: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             e.label,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             lineHeight = 21.sp,
-            color = if (current) Paper else Color(0xFFDDD6C6),
+            color = if (current) Paper else WeakText2,
             onTextLayout = { layout = it },
             modifier = Modifier
                 .weight(1f)
@@ -236,12 +238,12 @@ private fun TocRow(e: TocEntry, current: Boolean, onClick: () -> Unit) {
                 },
         )
         if (e.page >= 0) {
-            Text("${e.page + 1}", fontSize = 13.sp, color = PaperMuted, modifier = Modifier.alignBy(LastBaseline))
+            Text("${e.page + 1}", fontSize = 14.sp, color = PaperMuted, modifier = Modifier.alignBy(LastBaseline))
         }
     }
 }
 
-/** しおりの印。本文の下のバーのしおりボタンと同じ赤いリボン */
+/** しおりの印。読書画面の上のバーのしおりボタンと同じ赤いリボン */
 @Composable
 private fun RibbonMark() {
     Canvas(Modifier.size(10.dp, 16.dp)) {

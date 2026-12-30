@@ -139,13 +139,13 @@
     width: 100%;
     padding: 8px 16px 8px 26px;
     line-height: 21px;
-    color: #cfc8b8;
+    color: var(--weak);
   }
   .hit:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .hit[aria-current='true'] {
-    box-shadow: inset 3px 0 var(--lamp);
+    box-shadow: inset 3px 0 var(--lamp-ink);
   }
   .hit:focus-visible {
     outline-offset: -2px;

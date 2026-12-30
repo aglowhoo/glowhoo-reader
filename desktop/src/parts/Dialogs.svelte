@@ -15,7 +15,9 @@
   const unsorted = shelf.shelves.at(-1)!
   const current = d.kind === 'move' ? new Set(shelf.books.filter((b) => d.ids.includes(b.id)).map((b) => b.rowId)) : new Set<string>()
 
-  let name = $state(d.kind === 'name' ? d.initial : '')
+  let name = $state(d.kind === 'name' ? d.initial : d.kind === 'page' ? String(d.page) : '')
+  /** 打ったページ番号（全角の数字も受ける）。数字でなければ 0 */
+  const number = $derived(/^\d+$/.test(name.normalize('NFKC').trim()) ? Number(name.normalize('NFKC')) : 0)
   /** 移す先の本棚。null なら、まだ本棚を選んでいない */
   let target = $state<Shelf | null>(null)
   let row = $state(d.kind === 'import' ? UNSORTED : '')
@@ -59,6 +61,13 @@
     if (d.kind !== 'move') return
     shelf.picked = new Set()
     await shelf.edit({ op: 'moveBooks', ids: d.ids, rowId })
+  }
+
+  function jump(e: SubmitEvent) {
+    e.preventDefault()
+    if (!number || d.kind !== 'page') return
+    close()
+    d.ok(Math.min(number, d.total))
   }
 
   /** 段を作って、そのままそこへ移す */
@@ -117,6 +126,18 @@
         <footer>
           <button type="button" class="quiet" onclick={close}>キャンセル</button>
           <button class="strong" disabled={!name.trim()}>OK</button>
+        </footer>
+      </form>
+    {:else if d.kind === 'page'}
+      <form onsubmit={jump}>
+        <div class="number">
+          <!-- svelte-ignore a11y_autofocus -->
+          <input bind:value={name} inputmode="numeric" aria-label="ページ" autofocus {@attach select} />
+          <span>/ {d.total}</span>
+        </div>
+        <footer>
+          <button type="button" class="quiet" onclick={close}>キャンセル</button>
+          <button class="strong" disabled={!number}>移動</button>
         </footer>
       </form>
     {:else if d.kind === 'confirm'}
@@ -222,7 +243,7 @@
     background-color: var(--night);
     color: var(--paper);
     box-shadow:
-      0 0 0 1px rgb(237 230 214 / 0.08),
+      0 0 0 1px rgb(var(--tint) / 0.08),
       0 16px 48px rgb(0 0 0 / 0.5);
     animation: open 0.2s var(--out);
   }
@@ -277,10 +298,18 @@
     outline: 0;
   }
   input:not([type='radio']):focus {
-    border-color: var(--lamp);
+    border-color: var(--lamp-ink);
+  }
+  .number {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .number input:not([type='radio']) {
+    width: 140px;
   }
   input[type='radio'] {
-    accent-color: var(--lamp);
+    accent-color: var(--lamp-ink);
     width: 18px;
     height: 18px;
     margin: 0;
@@ -304,7 +333,7 @@
     color: var(--muted);
   }
   .strong {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .danger {
     color: var(--danger);
@@ -340,7 +369,7 @@
   }
   .place:hover,
   .line:hover {
-    background: rgb(237 230 214 / 0.05);
+    background: rgb(var(--tint) / 0.05);
   }
   .place {
     min-height: 60px;
@@ -361,7 +390,7 @@
     color: var(--paper);
   }
   .options .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .dot {
     flex: none;
@@ -371,14 +400,14 @@
     border-radius: 50%;
   }
   .on .dot {
-    border-color: var(--lamp);
-    background: radial-gradient(circle, var(--lamp) 4px, transparent 4.5px);
+    border-color: var(--lamp-ink);
+    background: radial-gradient(circle, var(--lamp-ink) 4px, transparent 4.5px);
   }
   button.line {
     color: var(--muted);
   }
   .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   small {
     flex: none;
@@ -386,7 +415,7 @@
     color: var(--muted);
   }
   small.here {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
   .choices p {
     padding: 14px 0;

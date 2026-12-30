@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.glowhoo.glowhooreader.ui.EaseOutStrong
 import com.glowhoo.glowhooreader.ui.Lamp
+import com.glowhoo.glowhooreader.ui.LampFill
 import kotlinx.coroutines.delay
 import kotlin.math.exp
 import kotlin.math.min
@@ -72,7 +73,7 @@ fun LoadingBar(loading: Boolean, target: Float, rtl: Boolean, light: Boolean, mo
         drawRect(color = if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f), size = Size(size.width, h))
         val len = size.width * shown
         if (len <= 0f) return@Canvas
-        val lamp = if (light) LampDeep else Lamp
+        val lamp = if (light) LampDeep else LampFill
         val x0 = if (rtl) size.width - len else 0f
         val head = if (rtl) x0 else len
         // 尾は淡く、先へいくほど濃くする

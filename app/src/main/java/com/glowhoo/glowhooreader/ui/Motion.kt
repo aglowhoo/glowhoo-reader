@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -70,20 +69,20 @@ fun Modifier.pressClickable(
         )
 }
 
-/** 紙の目：白い点をごく薄く散らした小さな模様。夜色の面に敷き詰めて、のっぺりして見えないようにする */
-private val grainBitmap: ImageBitmap by lazy {
+/** 紙の目：点をごく薄く散らした小さな模様。面に敷き詰めて、のっぺりして見えないようにする。ダークは白、ライトは茶の点 */
+private fun grainBrush(rgb: Int, max: Float): ShaderBrush {
     val size = 96
     val rnd = Random(20261128)
     val pixels = IntArray(size * size) {
-        val a = (rnd.nextFloat() * rnd.nextFloat() * 22f).toInt()
-        (a shl 24) or 0x00FFFFFF
+        val a = (rnd.nextFloat() * rnd.nextFloat() * max).toInt()
+        (a shl 24) or rgb
     }
-    Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
+    val bitmap = Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
+    return ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated))
 }
 
-private val grainBrush: ShaderBrush by lazy {
-    ShaderBrush(ImageShader(grainBitmap, TileMode.Repeated, TileMode.Repeated))
-}
+private val darkGrain by lazy { grainBrush(0x00FFFFFF, 22f) }
+private val lightGrain by lazy { grainBrush(0x003A2E20, 14f) }
 
 /** 背景の上・中身の下に紙の目を敷く。background の後ろに付ける */
-fun Modifier.grain(alpha: Float = 1f): Modifier = drawBehind { drawRect(grainBrush, alpha = alpha) }
+fun Modifier.grain(alpha: Float = 1f): Modifier = drawBehind { drawRect(if (ghColors.light) lightGrain else darkGrain, alpha = alpha) }

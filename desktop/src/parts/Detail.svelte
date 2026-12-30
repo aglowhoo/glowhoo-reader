@@ -65,6 +65,7 @@
     padding: 16px 20px;
     border-radius: 16px;
     background-color: var(--detail);
+    color: var(--paper);
     box-shadow: 0 8px 14px rgb(0 0 0 / 0.35);
   }
   .card.outlined {
@@ -107,7 +108,7 @@
   .progress div i {
     display: block;
     height: 100%;
-    background: var(--lamp);
+    background: var(--lamp-ink);
   }
   .acts {
     display: flex;

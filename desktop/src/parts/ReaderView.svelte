@@ -17,6 +17,8 @@
   // 閉じたら、開いたボタンに戻す
   onMount(() => () => setTimeout(() => opener instanceof HTMLElement && opener.focus({ preventScroll: true })))
 
+  const marked = $derived(reader.here.length > 0)
+
   $effect(() => reader.apply())
 
   // 同期で届いた変更は、組み立てや、ほかの窓が済んでから受け取る
@@ -52,6 +54,9 @@
     <header class="grain" out:fade={{ duration: 90 }} in:fade={{ duration: 140 }}>
       <button class="icon" title="本棚に戻る" aria-label="本棚に戻る" onclick={() => reader.close()}><Icon name="close" /></button>
       <h1 class="cut">{reader.title}</h1>
+      <button class={['icon', { marked }]} title={marked ? 'しおりを外す' : 'しおりを挟む'} aria-label={marked ? 'しおりを外す' : 'しおりを挟む'} onclick={() => reader.toggleBookmark()}>
+        <Icon name={marked ? 'marked' : 'bookmark'} />
+      </button>
       <button class="icon" title="本の中を検索" aria-label="本の中を検索" onclick={() => reader.openSearch()}><Icon name="search" /></button>
     </header>
     <ReaderBar />
@@ -75,6 +80,7 @@
     height: 100%;
     border: 0;
     outline: 0;
+    color-scheme: dark;
     opacity: 0;
     transition: opacity 0.15s;
   }
@@ -93,6 +99,9 @@
   }
   .icon {
     color: var(--muted);
+  }
+  .marked {
+    color: var(--ribbon);
   }
   h1 {
     flex: 1;

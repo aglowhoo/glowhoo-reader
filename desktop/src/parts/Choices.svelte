@@ -34,7 +34,7 @@
     bottom: 0;
     width: calc(100% / var(--n) * 0.7);
     height: 2px;
-    background: var(--lamp);
+    background: var(--lamp-ink);
     /* 動く長さは、線の幅（1つ分の7割）に対する割合で表す */
     translate: calc(var(--at) * 100% / 0.7) 0;
     transition: translate 0.2s var(--out);
@@ -48,9 +48,9 @@
     color: var(--muted);
   }
   button:hover {
-    background-color: rgb(237 230 214 / 0.05);
+    background-color: rgb(var(--tint) / 0.05);
   }
   .on {
-    color: var(--lamp);
+    color: var(--lamp-ink);
   }
 </style>

@@ -12,6 +12,7 @@ export type Dialog =
   | { kind: 'choice'; title: string; options: string[]; selected: number; ok: (index: number) => void }
   | { kind: 'font'; title: string; book: string }
   | { kind: 'mark'; title: string; mark: Mark }
+  | { kind: 'page'; title: string; page: number; total: number; ok: (page: number) => void }
 
 /** まとめて削除したあと、「元に戻す」を出しておく長さ */
 const UNDO_MS = 5000

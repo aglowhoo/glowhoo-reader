@@ -101,15 +101,15 @@ fun NoticePill(text: String, action: String? = null, onAction: (() -> Unit)? = n
             .padding(horizontal = 24.dp, vertical = 16.dp)
             .fillMaxWidth()
             .shadow(8.dp, RoundedCornerShape(999.dp))
-            .background(Paper, RoundedCornerShape(999.dp))
+            .background(ghColors.inverseSurface, RoundedCornerShape(999.dp))
             .heightIn(min = 48.dp)
             .padding(start = 18.dp, end = if (action != null) 4.dp else 18.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Night, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+        Text(text, color = ghColors.inverseOnSurface, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             TextButton(onClick = onAction) {
-                Text(action, color = Color(0xFF854F0B), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(action, color = ghColors.inversePrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }

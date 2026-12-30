@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
+import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
 import android.webkit.WebView
 import android.util.Log
@@ -102,6 +103,8 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
     /** 拡大を始めたときに、ダブルタップした所（px） */
     var imageTap: Offset? = null
     var showInfo by mutableStateOf(false)
+    /** 下のバーのページ番号を押して、番号を打つ窓を出している */
+    var showPageJump by mutableStateOf(false)
     var sliderPreview by mutableStateOf<Int?>(null)
     val backStack = mutableStateListOf<Int>()
     val forwardStack = mutableStateListOf<Int>()
@@ -192,8 +195,17 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
             }
         }
         pageView.webView.onSelectionAction = { action, finish -> onSelectionAction(action, finish) }
-        // 選べないときは長押しを受け取って捨てる（WebView に渡すと振動だけが起きる）
-        pageView.webView.setOnLongClickListener { !selectable }
+        // 長押し：文字を選べないとき（メニューを出していないとき）は、しおりを付け外しする。
+        // パネルや注の欄を出しているときは何もしない（WebView に渡すと振動だけが起きる）
+        pageView.webView.setOnLongClickListener {
+            if (selectable) return@setOnLongClickListener false
+            if (!menuVisible && panel == null && !noteOpen && !loading) {
+                pageView.ignoreSwipe() // 長押しのあとに指が動いても、ページはめくらない
+                pageView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                toggleBookmark()
+            }
+            true
+        }
         pageView.webView.isHapticFeedbackEnabled = false
         pageView.load()
         shotJob?.let { job ->
@@ -221,11 +233,18 @@ class ReaderController(val activity: ComponentActivity, val bookId: String, priv
             start(p, json)
             return
         }
+        // 紙と字の色だけの変更は組み直さないので、読み込み中にしない
+        val colorsOnly = lastSettingsJson?.let { withoutColors(it) == withoutColors(json) } == true
         lastSettingsJson = json
-        loadProgress = 0.3f
-        loading = true
+        if (!colorsOnly) {
+            loadProgress = 0.3f
+            loading = true
+        }
         pageView.js("gh.update($json)")
+        if (colorsOnly) scheduleShot()
     }
+
+    private fun withoutColors(json: String): String = JSONObject(json).apply { remove("bg"); remove("fg") }.toString()
 
     private fun start(p: BookMeta, json: String) {
         val book = Library.book(bookId) ?: return

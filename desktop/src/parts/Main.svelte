@@ -8,13 +8,11 @@
   import TopBar from './TopBar.svelte'
 
   const searching = $derived(!!shelf.query?.trim())
-  // スマホ版と同じく、上下に送り始めたら詳細を閉じる。開いたときに詳細が見えるまで送る動きでは閉じない
-  const close = () => (shelf.selected = null)
 </script>
 
 <main>
   {#if shelf.grid}
-    <div class="page night thin" data-scroll in:fade={{ duration: 220 }} onwheel={close}>
+    <div class="page night thin" data-scroll in:fade={{ duration: 220 }}>
       {#if shelf.grid.books.length || shelf.openRow !== null}
         <Grid row={shelf.grid.row} books={shelf.grid.books} />
       {:else if shelf.view && !shelf.view.books.length}
@@ -25,7 +23,7 @@
     </div>
   {:else}
     <div class="wall" style:background-image={wood('wall', shelf.shelf?.wood ?? 0)}></div>
-    <div class="page wooden thin" data-scroll onwheel={close}>
+    <div class="page wooden thin" data-scroll>
       {#if !searching && !shelf.books.length}
         {@render start()}
       {:else if !searching && !shelf.rows.length && shelf.shelf?.id !== UNSORTED}
@@ -73,7 +71,7 @@
     background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 6%, transparent 94%, rgb(0 0 0 / 0.35));
   }
   .wall::after {
-    background: radial-gradient(circle 1500px at 15% 0, rgb(240 181 74 / 0.36), rgb(240 181 74 / 0.12) 40%, transparent);
+    background: radial-gradient(circle 1500px at 15% 0, rgb(240 181 74 / calc(0.36 * var(--glow))), rgb(240 181 74 / calc(0.12 * var(--glow))) 40%, transparent);
   }
   .page {
     position: absolute;
@@ -81,8 +79,13 @@
     padding-top: 56px;
     overflow-y: auto;
   }
+  /* 木の上の案内の文と、キーボードの枠は、どちらの色でも同じ */
   .wooden {
     scrollbar-color: #94603a transparent;
+    color: var(--on-wood);
+  }
+  .wooden :global(:focus-visible) {
+    outline-color: var(--lamp);
   }
   .night {
     background: var(--grid);

@@ -30,11 +30,11 @@
     font-size: 13px;
   }
   .work:hover {
-    background-color: rgb(237 230 214 / 0.07);
+    background-color: rgb(var(--tint) / 0.07);
   }
   .spin {
     margin-right: 4px;
-    color: var(--lamp);
+    color: var(--lamp-ink);
     animation: spin 1.4s linear infinite;
   }
   @keyframes spin {
